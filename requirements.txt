@@ -1,0 +1,8 @@
+# StockIA — dependencias del servicio HTTP (Bloque 35).
+# Versiones fijadas según el material del Bloque 35. No actualizar sin revisar compatibilidad.
+fastapi==0.143.0
+uvicorn==0.46.0
+pydantic==2.13.3
+# Cliente HTTP que importa fastapi.testclient.TestClient (starlette 1.10.0: "import httpx2 as httpx").
+# Es el paquete httpx2 (github.com/pydantic/httpx2), no httpx; solo se usa en pruebas y verificadores.
+httpx2==2.13.0
