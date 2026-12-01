@@ -6,3 +6,5 @@ pydantic==2.13.3
 # Cliente HTTP que importa fastapi.testclient.TestClient (starlette 1.10.0: "import httpx2 as httpx").
 # Es el paquete httpx2 (github.com/pydantic/httpx2), no httpx; solo se usa en pruebas y verificadores.
 httpx2==2.13.0
+# Bloque 36: ejecutor de las pruebas parametrizadas (tests/test_casos_http.py). Versión del material del curso.
+pytest==9.1.1

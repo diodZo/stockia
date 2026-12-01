@@ -1,7 +1,8 @@
-"""Aplicación FastAPI de StockIA (capa HTTP, Bloque 35 / hito H1).
+"""Aplicación FastAPI de StockIA (capa HTTP, Bloques 35 y 36 / hito H1).
 
 Solo define rutas, documentación OpenAPI, validación y traducción a HTTP.
 Las reglas de inventario y la interpretación de preguntas están en servicio.logica.
+El formato común de errores (404, 405, 422 y 500) está en servicio.errores.
 
 Ejecutar:  py -m uvicorn servicio.main:app --reload   (desde la raíz, con el entorno virtual activo)
 """
@@ -10,20 +11,26 @@ from __future__ import annotations
 
 import logging
 from dataclasses import asdict
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import Body, Depends, FastAPI, Path, Request
-from fastapi.exception_handlers import request_validation_exception_handler
-from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from servicio import VERSION
+from servicio.errores import (
+    MENSAJE_SKU_NO_ENCONTRADO,
+    RESPUESTA_CONSULTA_ERROR_INTERNO,
+    ErrorAPI,
+    registrar_manejadores,
+    respuesta_error_consulta,
+)
 from servicio.esquemas import (
-    MAX_LARGO_PREGUNTA,
-    ErrorDetalle,
+    PATRON_SKU_DEMO,
+    ErrorConsulta,
     PeticionConsulta,
     ProductoDetalle,
     RespuestaConsulta,
+    RespuestaError,
     RespuestaSalud,
 )
 from servicio.logica import ServicioConsulta, crear_servicio_demo, nuevo_trace_id
@@ -40,6 +47,11 @@ y no se conecta a inventarios ni bases de datos reales.
 
 Las cantidades salen siempre de la fuente. Si no se identifica un único producto,
 el servicio se abstiene (`estado = "abstencion"`, `cantidad = null`).
+
+**Errores.** Todos los errores comparten el contrato `RespuestaError`: `codigo` estable
+(`entrada_invalida` 422, `no_encontrado` 404, `metodo_no_permitido` 405, `error_interno` 500),
+`mensaje` y, en los 422, `campos`. Nunca repiten el valor recibido ni el detalle interno.
+En `POST /consulta` los errores conservan además los 6 campos del contrato de la ficha (`ErrorConsulta`).
 """
 
 TAG_CONSULTAS = "Consultas"
@@ -76,43 +88,7 @@ async def cabecera_modo(request: Request, call_next):
     return respuesta
 
 
-# --- Errores ------------------------------------------------------------------
-
-def _motivo_validacion(errores: list[dict[str, Any]]) -> str:
-    """Explica el error sin repetir el contenido enviado (puede ser largo o sensible)."""
-    for e in errores:
-        tipo, loc = e.get("type", ""), tuple(e.get("loc", ()))
-        if tipo == "json_invalid":
-            return "El cuerpo no es un JSON válido."
-        if tipo == "missing" and loc == ("body",):
-            return "Falta el cuerpo JSON con el campo 'pregunta'."
-        if tipo == "missing":
-            return "Falta el campo 'pregunta'."
-        if tipo == "string_too_short":
-            return "La pregunta no puede estar vacía."
-        if tipo == "string_too_long":
-            return f"La pregunta supera {MAX_LARGO_PREGUNTA} caracteres."
-        if tipo == "string_type":
-            return "El campo 'pregunta' debe ser texto."
-        if tipo in ("model_attributes_type", "dict_type"):
-            return "El cuerpo debe ser un objeto JSON con el campo 'pregunta'."
-    return "La petición no cumple el esquema."
-
-
-def _respuesta_error(estado: str, texto: str, trace_id: str, codigo: int) -> JSONResponse:
-    cuerpo = RespuestaConsulta(estado=estado, trace_id=trace_id, respuesta=texto,
-                               producto=None, cantidad=None, fuente=None)
-    return JSONResponse(status_code=codigo, content=cuerpo.model_dump())
-
-
-@app.exception_handler(RequestValidationError)
-async def manejar_validacion(request: Request, exc: RequestValidationError) -> JSONResponse:
-    if request.url.path != "/consulta":  # las rutas auxiliares conservan el 422 estándar documentado
-        return await request_validation_exception_handler(request, exc)
-    trace_id = nuevo_trace_id()
-    logger.info("consulta trace_id=%s estado=error_validacion", trace_id)
-    return _respuesta_error("error_validacion", f"Petición inválida: {_motivo_validacion(exc.errors())}",
-                            trace_id, 422)
+registrar_manejadores(app)
 
 
 # --- Rutas --------------------------------------------------------------------
@@ -170,10 +146,11 @@ def salud() -> RespuestaSalud:
     ),
     responses={
         200: {"description": "Consulta resuelta: estado 'respondida' o 'abstencion' (JSON)."},
-        422: {"model": RespuestaConsulta,
-              "description": "Petición inválida: estado 'error_validacion', cantidad null (JSON)."},
-        500: {"model": RespuestaConsulta,
-              "description": "Error inesperado: estado 'error_interno', cantidad null (JSON)."},
+        422: {"model": ErrorConsulta,
+              "description": ("Petición inválida: codigo 'entrada_invalida' con `campos`, estado "
+                              "'error_validacion' y cantidad null (JSON).")},
+        500: {"model": ErrorConsulta,
+              "description": "Error inesperado: codigo y estado 'error_interno', cantidad null (JSON)."},
     },
 )
 def consultar(
@@ -185,9 +162,7 @@ def consultar(
         resultado = servicio.consultar(peticion.pregunta, trace_id=trace_id)
     except Exception as exc:  # error controlado: nunca se filtra el detalle ni se inventa una cantidad
         logger.error("consulta trace_id=%s estado=error_interno tipo=%s", trace_id, type(exc).__name__)
-        return _respuesta_error("error_interno",
-                                "Ocurrió un error interno al procesar la consulta. Reporta el trace_id.",
-                                trace_id, 500)
+        return respuesta_error_consulta("error_interno", trace_id, RESPUESTA_CONSULTA_ERROR_INTERNO)
     return RespuestaConsulta.model_validate(asdict(resultado))
 
 
@@ -198,20 +173,27 @@ def consultar(
     summary="Obtener un producto DEMO por SKU",
     description=(
         "Extensión técnica de prueba, de solo lectura, sobre el inventario simulado. "
-        "No está en el diseño aprobado de la sección 3 ni tiene criterios de aceptación propios."
+        "No está en el diseño aprobado de la sección 3 ni tiene criterios de aceptación propios. "
+        "El SKU debe tener el formato `DEMO-NNN`: `DEMO-ABC` es una petición inválida (422); "
+        "`DEMO-999` es válido pero no existe (404); `DEMO-002` existe con 0 unidades (200)."
     ),
     responses={
-        200: {"description": "Producto encontrado (JSON)."},
-        404: {"model": ErrorDetalle, "description": "El SKU no existe en el inventario de demostración (JSON)."},
+        200: {"description": "Producto encontrado, incluso con cantidad 0 (JSON)."},
+        404: {"model": RespuestaError,
+              "description": "SKU con formato válido que no existe en el inventario de demostración: codigo 'no_encontrado'."},
+        422: {"model": RespuestaError,
+              "description": "SKU mal formado (no cumple DEMO-NNN): codigo 'entrada_invalida' con `campos`."},
+        500: {"model": RespuestaError, "description": "Error inesperado: codigo 'error_interno', sin detalle interno."},
     },
 )
 def obtener_producto(
-    sku: Annotated[str, Path(description="SKU del producto, por ejemplo DEMO-002.", examples=["DEMO-002"])],
+    sku: Annotated[str, Path(description="SKU del producto con formato DEMO-NNN, por ejemplo DEMO-002.",
+                             pattern=PATRON_SKU_DEMO, examples=["DEMO-002"])],
     servicio: Annotated[ServicioConsulta, Depends(obtener_servicio)],
-) -> ProductoDetalle | JSONResponse:
+) -> ProductoDetalle:
+    # El código HTTP lo decide esta capa: la lógica solo informa si el producto existe (None).
     producto = servicio.obtener_producto(sku)
     if producto is None:
-        detalle = ErrorDetalle(detalle="No existe ese SKU en el inventario de demostración.")
-        return JSONResponse(status_code=404, content=detalle.model_dump())
+        raise ErrorAPI("no_encontrado", MENSAJE_SKU_NO_ENCONTRADO)
     return ProductoDetalle(sku=producto.sku, nombre=producto.nombre, descripcion=producto.descripcion,
                            cantidad=producto.existencias, fuente=servicio.repositorio.fuente)

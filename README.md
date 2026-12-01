@@ -5,7 +5,7 @@ Inteligencia que conoce tu inventario.  Asistente inteligente de inventarios par
 
 StockIA es un asistente de consulta de inventarios para microempresas. Permite que el personal de venta pregunte por un producto (SKU, nombre o descripción) y reciba su disponibilidad con la fuente de los datos, o una abstención explícita cuando la información no basta. El caso de referencia es GL Repuestos, una tienda de repuestos y accesorios para motocicletas. El MVP trabaja solo con datos ficticios, en modo de solo lectura.
 
-> Estado: **Bloque 35** (hito H1: primer servicio HTTP con FastAPI, MODO DEMO), listo para revisión. La revisión cruzada humana del Bloque 34 sigue **pendiente**; los hitos H2 a H5 no están cerrados.
+> Estado: **Bloque 36** (validación de entradas, errores HTTP y pruebas desde un cliente externo sobre el servicio del hito H1, MODO DEMO), listo para revisión. La revisión cruzada humana del Bloque 34 sigue **pendiente**; los hitos H2 a H5 no están cerrados y el Gate 3 no está aprobado.
 
 ## Documentación
 
@@ -72,7 +72,7 @@ py -m pip install -r requirements.txt
 py verificar_fastapi.py                  # versiones instaladas e importaciones
 ```
 
-Versiones fijadas (`requirements.txt`): fastapi 0.143.0, uvicorn 0.46.0, pydantic 2.13.3 y httpx2 2.13.0. `fastapi.testclient.TestClient` (Starlette 1.10.0) importa `httpx2`, no `httpx`. El paquete `httpx` no hace falta.
+Versiones fijadas (`requirements.txt`): fastapi 0.143.0, uvicorn 0.46.0, pydantic 2.13.3, httpx2 2.13.0 y, desde el Bloque 36, pytest 9.1.1 (solo para pruebas). `fastapi.testclient.TestClient` (Starlette 1.10.0) importa `httpx2`, no `httpx`. El paquete `httpx` no hace falta.
 
 ### Iniciar el servidor (solo local)
 
@@ -127,7 +127,7 @@ SKU inexistente (`DEMO-999`, HTTP 200):
  "producto": null, "cantidad": null, "fuente": null}
 ```
 
-Pregunta vacía, campo ausente, más de 500 caracteres o JSON malformado (HTTP 422): `estado = "error_validacion"` con el mismo contrato y `cantidad = null`. Un fallo inesperado devuelve HTTP 500 con `estado = "error_interno"`. Este valor es una extensión del Bloque 35 que no añade campos al contrato de la ficha.
+Pregunta vacía, campo ausente, menos de 3 o más de 500 caracteres, tipo incorrecto o JSON malformado (HTTP 422): `estado = "error_validacion"` con los 6 campos del contrato y `cantidad = null`, más el contrato común de error (`codigo`, `mensaje`, `campos`; ver "Validación y errores"). Un fallo inesperado devuelve HTTP 500 con `estado = "error_interno"` y `codigo = "error_interno"`.
 
 ### Pruebas y verificadores
 
@@ -140,6 +140,75 @@ py -m unittest discover -s tests      # pruebas de los Bloques 33, 34 y 35
 ```
 
 `verificar_servicio.py` devuelve 0 si ninguna comprobación FALLA. Solo los criterios del hito H1 (CA-01, CA-02, CA-03, CA-18 y CA-19) pueden figurar como PASA. Los de H2 a H4 siguen PENDIENTE aunque su verificación preliminar con el inventario DEMO pase. Sin el entorno virtual, las pruebas del servicio aparecen como omitidas (`skipped`), no como aprobadas.
+
+## Validación y errores (Bloque 36)
+
+### Validaciones de entrada
+
+| Entrada | Regla | Resultado |
+|---|---|---|
+| `pregunta` (POST /consulta) | Texto; se quitan espacios en los extremos; entre 3 y 500 caracteres | 422 si está vacía, solo tiene espacios, tiene 1-2 caracteres, supera 500, no es texto o falta |
+| Cuerpo de POST /consulta | Objeto JSON válido | 422 si el JSON está malformado, falta o no es un objeto |
+| `sku` (GET /productos/{sku}) | `DEMO-` y 3 dígitos (sin distinguir mayúsculas), validado con `Path(pattern=...)` | `DEMO-ABC` 422 · `DEMO-999` 404 · `DEMO-002` 200 con cantidad 0 |
+
+**Límite mínimo.** La ficha solo exige rechazar `""` (CA-02) y 501 caracteres (CA-03); no fija un mínimo. Se adopta 3, como en el material del curso: una pregunta de 1 o 2 caracteres no puede contener un SKU, un nombre ni dos palabras de una descripción, así que en el Bloque 35 solo producía una abstención. Todas las preguntas citadas en los CA siguen siendo válidas (lo comprueba `test_limites_no_contradicen_la_ficha`).
+
+Los códigos HTTP los decide la capa HTTP (`servicio/main.py` y `servicio/errores.py`), no la lógica de inventario ni un modelo de IA: la lógica solo informa si un producto existe.
+
+### Contrato común de error
+
+```json
+{"codigo": "entrada_invalida", "mensaje": "La petición no cumple el formato esperado.",
+ "campos": [{"campo": "pregunta", "problema": "La pregunta no cumple la longitud permitida (3 a 500 caracteres)."}]}
+```
+
+| HTTP | `codigo` | Cuándo |
+|---|---|---|
+| 404 | `no_encontrado` | Ruta inexistente o SKU con formato válido que no existe |
+| 405 | `metodo_no_permitido` | Método no admitido, por ejemplo `GET /consulta` (incluye la cabecera `Allow`) |
+| 422 | `entrada_invalida` | La petición no cumple el esquema; `campos` indica qué campo y por qué |
+| 500 | `error_interno` | Excepción inesperada; mensaje fijo `Ocurrió un error inesperado.` |
+
+`campos` solo aparece en los 422. Los textos son fijos: nunca copian el valor recibido (`input` de Pydantic), el texto de una excepción, rutas de archivos ni trazas. Modelos Pydantic: `CampoInvalido` y `RespuestaError` en `servicio/esquemas.py`; manejadores en `servicio/errores.py`.
+
+**POST /consulta conserva el contrato de la ficha.** Sus errores 422 y 500 (`ErrorConsulta`) mantienen los 6 campos (`estado`, `trace_id`, `respuesta`, `producto`, `cantidad`, `fuente`), exigidos por CA-02, CA-03 y CA-19, y añaden `codigo`, `mensaje` y `campos`. Las respuestas 200 (`respondida` y `abstencion`) no cambian: siguen teniendo exactamente los 6 campos. Una consulta sin información suficiente sigue siendo una abstención con HTTP 200, no un error.
+
+### Cambios respecto al Bloque 35
+
+| Antes (Bloque 35) | Ahora (Bloque 36) |
+|---|---|
+| 422 de POST /consulta: solo los 6 campos | Los 6 campos + `codigo`, `mensaje`, `campos` |
+| 500 de POST /consulta: solo los 6 campos | Los 6 campos + `codigo`, `mensaje` |
+| Pregunta de 1-2 caracteres: abstención 200 | 422 (`entrada_invalida`) |
+| 404 de /productos: `{"detalle": "..."}` (modelo `ErrorDetalle`, eliminado) | `{"codigo": "no_encontrado", "mensaje": "..."}` |
+| /productos con SKU mal formado: 404 | 422 con `campos: [{"campo": "sku", ...}]` |
+| 422 de /productos y 404/405 de enrutamiento: formato estándar de FastAPI (`detail`; el 422 repetía `input`) | Contrato común, sin valores recibidos |
+
+Pruebas del Bloque 35 que evolucionaron por el cambio de formato: `test_esquema_estable` (los 422 tienen ahora 9 campos) y, en `verificar_servicio.py`, A-04 (422/500 documentan `ErrorConsulta`) y A-05 (lista de modelos). Los criterios de aceptación no cambian.
+
+### OpenAPI
+
+Cada ruta documenta solo los estados que puede devolver: `GET /salud` 200; `POST /consulta` 200, 422 y 500 (`ErrorConsulta`); `GET /productos/{sku}` 200, 404, 422 y 500 (`RespuestaError`). El esquema `/openapi.json` publica `RespuestaError`, `CampoInvalido` y `ErrorConsulta`, el patrón del SKU y los límites `minLength`/`maxLength` de la pregunta, y ya no publica `HTTPValidationError`.
+
+### Tabla de casos, cliente externo y registro
+
+- `casos.py`: tabla `CASOS` (8 casos válidos V- y 11 inválidos I-) y `ejecutar_caso(cliente, caso) -> (ok, estado_http, cuerpo)`, válida para cualquier cliente con `.request()`.
+- `tests/test_casos_http.py`: pruebas pytest; cada caso de la tabla es una prueba independiente con `TestClient`.
+- `cliente_externo.py`: ejecuta la misma tabla por HTTP real (httpx2) contra Uvicorn. Código 0 si todo pasa, 1 si algún caso falla, 2 si el servidor no está disponible. No imprime preguntas ni cuerpos.
+- `registrar_pruebas.py`: ejecuta la tabla contra Uvicorn, comprueba la cobertura mínima y escribe [docs/registro_pruebas.md](docs/registro_pruebas.md). Sin servidor no escribe nada; si algo falla, el registro dice NO APROBADO.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q                      # pruebas heredadas + Bloque 36
+# terminal 1
+.\.venv\Scripts\python.exe -m uvicorn servicio.main:app --host 127.0.0.1 --port 8000
+# terminal 2
+.\.venv\Scripts\python.exe cliente_externo.py                 # URL opcional: cliente_externo.py http://127.0.0.1:8000
+.\.venv\Scripts\python.exe registrar_pruebas.py
+```
+
+### Riesgo residual: trazas de Uvicorn en errores 500
+
+El cliente recibe siempre el 500 genérico y el logger de StockIA (`stockia.http`) registra solo `trace_id`, estado y el tipo de excepción. Pero cuando una excepción no controlada llega al manejador global (por ejemplo, si falla la dependencia `obtener_servicio`), Starlette la vuelve a lanzar después de responder y **Uvicorn la registra con su traza y su mensaje completos** (logger `uvicorn.error`). Se comprobó con un servidor real y un secreto sintético: el cuerpo de la respuesta no lo contenía, pero la salida del servidor sí (una vez por petición). Por eso no se puede afirmar que todos los logs estén libres de datos sensibles. Las excepciones dentro de `ServicioConsulta.consultar` sí se capturan en la ruta y no llegan a Uvicorn. Mitigar este riesgo (por ejemplo, con un middleware que capture la excepción y registre solo su tipo, o con la configuración de logs del servicio) corresponde a CA-16 (hito H4); no se desactivaron registros globales.
 
 ### Funcionalidades pendientes
 

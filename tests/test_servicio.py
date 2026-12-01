@@ -182,14 +182,17 @@ class TestValidacion(BaseServicio):
 
 class TestContrato(BaseServicio):
     # 6. Esquema estable en todos los casos
+    # Bloque 36: los errores 422 conservan los 6 campos y añaden el contrato común (codigo, mensaje, campos).
     def test_esquema_estable(self):
         peticiones = [{"pregunta": p} for p in ("¿Cuántas unidades hay del SKU DEMO-001?", "¿Hay stock del SKU DEMO-002?",
                                                  "¿Cuántas unidades hay del SKU DEMO-999?", "¿Tienen repuestos?", "")]
         peticiones.append({"texto": "x"})
         trazas = set()
         for cuerpo in peticiones:
-            b = self.cliente.post("/consulta", json=cuerpo).json()
-            self.assertEqual(set(b), CAMPOS, cuerpo)
+            r = self.cliente.post("/consulta", json=cuerpo)
+            b = r.json()
+            esperados = CAMPOS if r.status_code == 200 else CAMPOS | {"codigo", "mensaje", "campos"}
+            self.assertEqual(set(b), esperados, cuerpo)
             RespuestaConsulta.model_validate(b)
             trazas.add(b["trace_id"])
         self.assertEqual(len(trazas), len(peticiones))

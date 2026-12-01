@@ -6,6 +6,10 @@ estado, trace_id, respuesta, producto, cantidad y fuente.
 
 Extensión documentada del Bloque 35: el valor de estado "error_interno" (HTTP 500)
 distingue un fallo inesperado. La ficha no lo prohíbe ni lo exige; no añade campos.
+
+Bloque 36: contrato común de error (CampoInvalido, RespuestaError) con `codigo`, `mensaje`
+y `campos` opcional. En POST /consulta los errores 422/500 usan ErrorConsulta, que conserva
+los 6 campos de la ficha (CA-02, CA-03, CA-19) y añade los 3 campos del contrato común.
 """
 
 from __future__ import annotations
@@ -14,13 +18,22 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+# Bloque 36. La ficha (CA-02, CA-03) solo fija que "" y 501 caracteres se rechacen; no fija un mínimo.
+# Se adopta el mínimo de 3 del material del curso: ninguna pregunta de 1-2 caracteres puede contener
+# un SKU (DEMO-NNN), un nombre ni dos palabras de una descripción, así que antes solo producía abstención.
+MIN_LARGO_PREGUNTA = 3
 MAX_LARGO_PREGUNTA = 500  # CA-03: una pregunta de 501 caracteres se rechaza.
 
+# Identificador DEMO de GET /productos/{sku}: "DEMO-" y 3 dígitos, sin distinguir mayúsculas
+# (la lógica ya normalizaba "demo-002" a "DEMO-002" en el Bloque 35).
+PATRON_SKU_DEMO = r"^[Dd][Ee][Mm][Oo]-\d{3}$"
+
 EstadoConsulta = Literal["respondida", "abstencion", "error_validacion", "error_interno"]
+CodigoError = Literal["entrada_invalida", "no_encontrado", "metodo_no_permitido", "error_interno"]
 
 TextoPregunta = Annotated[
     str,
-    StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_LARGO_PREGUNTA),
+    StringConstraints(strip_whitespace=True, min_length=MIN_LARGO_PREGUNTA, max_length=MAX_LARGO_PREGUNTA),
 ]
 
 
@@ -30,8 +43,8 @@ class PeticionConsulta(BaseModel):
     pregunta: TextoPregunta = Field(
         description=(
             "Pregunta sobre el inventario de demostración. Puede incluir un SKU (DEMO-NNN), "
-            f"el nombre o la descripción de un producto. Entre 1 y {MAX_LARGO_PREGUNTA} caracteres "
-            "tras quitar espacios en los extremos."
+            f"el nombre o la descripción de un producto. Entre {MIN_LARGO_PREGUNTA} y {MAX_LARGO_PREGUNTA} "
+            "caracteres tras quitar espacios en los extremos."
         ),
         examples=["¿Cuántas unidades hay del SKU DEMO-001?"],
     )
@@ -133,10 +146,94 @@ class ProductoDetalle(BaseModel):
     fuente: str = Field(description="Identificador del origen de la cantidad.", examples=["inventario_simulado"])
 
 
-class ErrorDetalle(BaseModel):
-    """Error de una ruta auxiliar."""
+# --- Contrato común de error (Bloque 36) ---------------------------------------
 
-    detalle: str = Field(
-        description="Motivo del error, sin datos sensibles.",
-        examples=["No existe el SKU DEMO-999 en el inventario de demostración."],
+class CampoInvalido(BaseModel):
+    """Campo de la petición que no cumple el formato. Nunca incluye el valor recibido."""
+
+    campo: str = Field(
+        description="Nombre del campo o parte de la petición: 'pregunta', 'sku' o 'cuerpo'.",
+        examples=["pregunta"],
+    )
+    problema: str = Field(
+        description="Problema detectado, con un texto estable que no repite el valor recibido.",
+        examples=["La pregunta no cumple la longitud permitida."],
+    )
+
+
+class RespuestaError(BaseModel):
+    """Contrato común de error: código estable, mensaje comprensible y campos inválidos si corresponde."""
+
+    codigo: CodigoError = Field(
+        description=(
+            "Código estable para consumidores automatizados: 'entrada_invalida' (422), "
+            "'no_encontrado' (404), 'metodo_no_permitido' (405) o 'error_interno' (500)."
+        ),
+        examples=["entrada_invalida"],
+    )
+    mensaje: str = Field(
+        description="Mensaje comprensible y estable. No incluye valores recibidos, trazas ni rutas internas.",
+        examples=["La petición no cumple el formato esperado."],
+    )
+    campos: list[CampoInvalido] | None = Field(
+        default=None,
+        description="Campos inválidos (solo en errores 422). Se omite cuando no corresponde.",
+        examples=[[{"campo": "pregunta", "problema": "La pregunta no cumple la longitud permitida."}]],
+    )
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {"codigo": "entrada_invalida", "mensaje": "La petición no cumple el formato esperado.",
+                 "campos": [{"campo": "sku", "problema": "El SKU debe tener el formato DEMO-NNN."}]},
+                {"codigo": "no_encontrado", "mensaje": "No existe ese SKU en el inventario de demostración."},
+                {"codigo": "error_interno", "mensaje": "Ocurrió un error inesperado."},
+            ]
+        }
+    )
+
+
+class ErrorConsulta(RespuestaConsulta):
+    """Error de POST /consulta (422 o 500).
+
+    Conserva los 6 campos del contrato de la ficha (estado 'error_validacion' o 'error_interno',
+    trace_id, cantidad null; CA-02, CA-03, CA-19) y añade el contrato común: codigo, mensaje y campos.
+    """
+
+    codigo: CodigoError = Field(
+        description="Código estable: 'entrada_invalida' (422) o 'error_interno' (500).",
+        examples=["entrada_invalida"],
+    )
+    mensaje: str = Field(
+        description="Mensaje comprensible y estable, sin valores recibidos ni detalles internos.",
+        examples=["La petición no cumple el formato esperado."],
+    )
+    campos: list[CampoInvalido] | None = Field(
+        default=None,
+        description="Campos inválidos (solo en errores 422). Se omite cuando no corresponde.",
+        examples=[[{"campo": "pregunta", "problema": "La pregunta no cumple la longitud permitida."}]],
+    )
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "estado": "error_validacion",
+                    "trace_id": "5a1d2c3b4e5f46a7b8c9d0e1f2a3b4c5",
+                    "respuesta": "Petición inválida: la pregunta no cumple la longitud permitida.",
+                    "producto": None, "cantidad": None, "fuente": None,
+                    "codigo": "entrada_invalida",
+                    "mensaje": "La petición no cumple el formato esperado.",
+                    "campos": [{"campo": "pregunta", "problema": "La pregunta no cumple la longitud permitida."}],
+                },
+                {
+                    "estado": "error_interno",
+                    "trace_id": "0f1e2d3c4b5a49687766554433221100",
+                    "respuesta": "Ocurrió un error interno al procesar la consulta. Reporta el trace_id.",
+                    "producto": None, "cantidad": None, "fuente": None,
+                    "codigo": "error_interno",
+                    "mensaje": "Ocurrió un error inesperado.",
+                },
+            ]
+        }
     )

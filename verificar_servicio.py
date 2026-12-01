@@ -46,8 +46,10 @@ HITOS_EVALUADOS = {"H1"}  # hito que cierra el Bloque 35
 CAMPOS_CONTRATO = {"estado", "trace_id", "respuesta", "producto", "cantidad", "fuente"}
 ESTADOS_VALIDOS = {"respondida", "abstencion", "error_validacion", "error_interno"}
 RUTAS_PERMITIDAS = {"/salud", "/consulta", "/productos/{sku}"}
-MODELOS_STOCKIA = ("PeticionConsulta", "RespuestaConsulta", "ProductoResumen",
-                   "RespuestaSalud", "ProductoDetalle", "ErrorDetalle")
+# Bloque 36: ErrorDetalle se sustituye por el contrato común de error (RespuestaError, CampoInvalido)
+# y por ErrorConsulta (6 campos de la ficha + codigo, mensaje y campos) en los errores de POST /consulta.
+MODELOS_STOCKIA = ("PeticionConsulta", "RespuestaConsulta", "ProductoResumen", "RespuestaSalud",
+                   "ProductoDetalle", "CampoInvalido", "RespuestaError", "ErrorConsulta")
 TERMINOS_PRODUCCION = ("repuestosgl", "mysql", "gemini.googleapis", "generativelanguage")
 MODULOS_HTTP = {"fastapi", "starlette", "uvicorn", "httpx", "httpx2"}
 VARIABLES_IA = ("GEMINI_API_KEY", "GOOGLE_API_KEY")
@@ -460,10 +462,12 @@ def doc_operaciones(ctx):
         exigir("application/json" in op["responses"]["200"].get("content", {}), f"{nombre}: 200 sin application/json")
     consulta = esquema["paths"]["/consulta"]["post"]
     exigir(_ref(consulta["requestBody"]["content"]) == "PeticionConsulta", "el cuerpo no es PeticionConsulta")
-    for codigo in ("200", "422", "500"):
-        exigir(_ref(consulta["responses"].get(codigo, {}).get("content", {})) == "RespuestaConsulta",
-               f"POST /consulta {codigo} no documenta RespuestaConsulta")
-    return "todas las operaciones con summary, description, tags y JSON; /consulta: 200/422/500 -> RespuestaConsulta"
+    esperados = {"200": "RespuestaConsulta", "422": "ErrorConsulta", "500": "ErrorConsulta"}
+    for codigo, modelo in esperados.items():
+        exigir(_ref(consulta["responses"].get(codigo, {}).get("content", {})) == modelo,
+               f"POST /consulta {codigo} no documenta {modelo}")
+    return ("todas las operaciones con summary, description, tags y JSON; /consulta: 200 -> RespuestaConsulta, "
+            "422/500 -> ErrorConsulta")
 
 
 def doc_campos(ctx):
