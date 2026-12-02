@@ -68,11 +68,11 @@ Python 3.10 o superior (probado con 3.13.5). En Windows usa `py` si `python` no 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1          # en Git Bash: source .venv/Scripts/activate
-py -m pip install -r requirements.txt
+py -m pip install -r requirements-dev.txt   # incluye requirements.txt + herramientas de prueba
 py verificar_fastapi.py                  # versiones instaladas e importaciones
 ```
 
-Versiones fijadas (`requirements.txt`): fastapi 0.143.0, uvicorn 0.46.0, pydantic 2.13.3, httpx2 2.13.0 y, desde el Bloque 36, pytest 9.1.1 (solo para pruebas). `fastapi.testclient.TestClient` (Starlette 1.10.0) importa `httpx2`, no `httpx`. El paquete `httpx` no hace falta.
+Desde el Bloque 37 las dependencias están separadas. `requirements.txt` contiene solo las de **ejecución** (fastapi 0.143.0, uvicorn 0.46.0, pydantic 2.13.3) y es lo único que se instala en la imagen Docker. `requirements-dev.txt` incluye `requirements.txt` con `-r` y añade las de **desarrollo y pruebas** (httpx2 2.13.0 y pytest 9.1.1). `fastapi.testclient.TestClient` (Starlette 1.10.0) importa `httpx2`, no `httpx`. El paquete `httpx` no hace falta.
 
 ### Iniciar el servidor (solo local)
 
@@ -85,7 +85,7 @@ py -m uvicorn servicio.main:app --reload
 - ReDoc: http://127.0.0.1:8000/redoc
 - Esquema: http://127.0.0.1:8000/openapi.json
 
-No necesita `GEMINI_API_KEY` ni ninguna otra clave. Uvicorn escucha en `127.0.0.1`; no uses `--host 0.0.0.0`.
+No necesita `GEMINI_API_KEY` ni ninguna otra clave. Al ejecutarlo directamente en tu equipo, Uvicorn escucha en `127.0.0.1`; no uses `--host 0.0.0.0`. La única excepción es **dentro** del contenedor Docker (ver "Contenedor Docker"), donde `0.0.0.0` es necesario y la exposición se limita publicando el puerto solo en `127.0.0.1`.
 
 ### Rutas
 
@@ -210,10 +210,118 @@ Cada ruta documenta solo los estados que puede devolver: `GET /salud` 200; `POST
 
 El cliente recibe siempre el 500 genérico y el logger de StockIA (`stockia.http`) registra solo `trace_id`, estado y el tipo de excepción. Pero cuando una excepción no controlada llega al manejador global (por ejemplo, si falla la dependencia `obtener_servicio`), Starlette la vuelve a lanzar después de responder y **Uvicorn la registra con su traza y su mensaje completos** (logger `uvicorn.error`). Se comprobó con un servidor real y un secreto sintético: el cuerpo de la respuesta no lo contenía, pero la salida del servidor sí (una vez por petición). Por eso no se puede afirmar que todos los logs estén libres de datos sensibles. Las excepciones dentro de `ServicioConsulta.consultar` sí se capturan en la ruta y no llegan a Uvicorn. Mitigar este riesgo (por ejemplo, con un middleware que capture la excepción y registre solo su tipo, o con la configuración de logs del servicio) corresponde a CA-16 (hito H4); no se desactivaron registros globales.
 
+## Contenedor Docker (Bloque 37)
+
+Primera imagen contenerizada de StockIA. Ejecuta el mismo servicio (MODO DEMO, 20 productos ficticios, sin Gemini ni credenciales) y conserva las rutas y contratos HTTP: `GET /salud`, `POST /consulta` y `GET /productos/{sku}`. Informe de la verificación: [docs/informe_bloque_37.md](docs/informe_bloque_37.md).
+
+### Archivos
+
+| Archivo | Función |
+|---|---|
+| `Dockerfile` | Imagen `python:3.11.18-slim-trixie`; instala `requirements.txt`, copia solo `servicio/`, usuario `app` (UID 10001), `HEALTHCHECK` sobre `/salud`, Uvicorn en `0.0.0.0:8000` dentro del contenedor. |
+| `.dockerignore` | Excluye del contexto de construcción `.git`, `.env*`, entornos virtuales, cachés, registros, copias de seguridad, credenciales, exportaciones de datos, `tests/`, `docs/` y los scripts de la raíz. No sustituye a `.gitignore`: los dos se mantienen. |
+| `requirements-dev.txt` | Dependencias de desarrollo y pruebas (no entran en la imagen). |
+| `verificar_dockerfile.py` | Verificación estática DF-1 a DF-7 (no construye nada). |
+| `verificar_imagen.py` | Verificación dinámica IMG-1 a IMG-6 contra un contenedor temporal. |
+
+**Imagen base.** El material del curso usa `python:3.11-slim`. Se fijó la versión de parche y la distribución (`3.11.18-slim-trixie`, la misma imagen a la que resolvía `3.11-slim` el 2026-12-01) para que una reconstrucción no cambie de Python ni de Debian sin una decisión explícita. Antes de adoptarla se ejecutó la suite completa (pytest y unittest) dentro de esa imagen, con los mismos resultados que en Python 3.13.5 (Windows). Una etiqueta puede volver a publicarse: el digest resuelto se registra en el informe.
+
+### Requisitos y comprobación del motor
+
+Docker Desktop (probado con Docker 28.3.2, motor Linux `x86_64`). Comprueba que el **motor** está en marcha, no solo que el cliente está instalado:
+
+```powershell
+docker --version                            # cliente instalado
+docker ps                                   # si falla con "dockerDesktopLinuxEngine": inicia Docker Desktop
+docker info --format "{{.ServerVersion}}"   # versión del motor
+```
+
+### Construir la imagen
+
+Desde la raíz del repositorio:
+
+```powershell
+docker build --progress=plain -t stockia:0.1 .
+```
+
+El contexto enviado al motor son unos 40 kB (Dockerfile, `requirements.txt` y `servicio/`). La capa de `pip install` se reutiliza de la caché mientras `requirements.txt` no cambie: modificar el código solo reconstruye las capas posteriores a `COPY servicio/`.
+
+### Ejecutar el contenedor (solo local)
+
+```powershell
+docker run -d --name stockia-demo -p 127.0.0.1:8099:8000 stockia:0.1
+docker ps --filter name=stockia-demo        # STATUS debe llegar a "(healthy)"
+docker logs stockia-demo                    # "Uvicorn running on http://0.0.0.0:8000"
+```
+
+- Puerto: el `8000` del contenedor se publica en `127.0.0.1:8099` del equipo. Publica siempre con el prefijo `127.0.0.1:`; un `-p 8099:8000` sin dirección expondría la API en todas las interfaces de red.
+- Salud: http://127.0.0.1:8099/salud
+- OpenAPI: http://127.0.0.1:8099/docs y http://127.0.0.1:8099/openapi.json
+- No se pasa `--env-file` ni `-e`: la imagen no necesita `.env` ni claves.
+
+```powershell
+$cuerpo = [Text.Encoding]::UTF8.GetBytes('{"pregunta": "¿Cuántas unidades hay del SKU DEMO-001?"}')
+$r = Invoke-WebRequest http://127.0.0.1:8099/consulta -Method Post -ContentType "application/json; charset=utf-8" -Body $cuerpo -UseBasicParsing
+[Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray())
+```
+
+### Verificaciones
+
+```powershell
+.\.venv\Scripts\python.exe verificar_dockerfile.py              # DF-1 a DF-7 (estático, sin Docker)
+docker build --progress=plain -t stockia:0.1 .
+.\.venv\Scripts\python.exe verificar_imagen.py stockia:0.1      # IMG-1 a IMG-6 (requiere el motor)
+.\.venv\Scripts\python.exe -m pytest -q                         # unitarias: Docker simulado; la integración se omite
+$env:STOCKIA_DOCKER_TESTS = "1"                                 # integración real contra stockia:0.1
+.\.venv\Scripts\python.exe -m pytest -q tests/test_verificar_imagen.py
+Remove-Item Env:STOCKIA_DOCKER_TESTS
+```
+
+| Regla | Qué comprueba |
+|---|---|
+| DF-1 | Imagen base con versión fija (falla con `latest`, sin etiqueta o con etiqueta sin versión) |
+| DF-2 | `requirements.txt` se copia e instala antes de copiar el código |
+| DF-3 | El comando de arranque ejecuta Uvicorn con `--host 0.0.0.0` |
+| DF-4 | La última instrucción `USER` de la etapa final no es root ni UID 0 |
+| DF-5 | Ninguna instrucción `ENV`/`ARG` con nombre de credencial ni valor con formato de clave |
+| DF-6 | `.dockerignore` (nombre exacto) excluye `.env`, `.git` y `.venv`; ningún `COPY` los copia |
+| DF-7 | `HEALTHCHECK` activo (no comentado, no `NONE`) que consulta `/salud` |
+| IMG-1 | La imagen existe |
+| IMG-2 | `/salud` responde HTTP 200 desde el anfitrión |
+| IMG-3 | El proceso principal (PID 1) no corre con UID 0 |
+| IMG-4 | `/app` no contiene `.env`, `.git`, `.venv`, `tests` ni `docs` |
+| IMG-5 | Todos los casos de `casos.CASOS` pasan por HTTP real contra el contenedor (se imprime la cantidad) |
+| IMG-6 | Docker informa `healthy` (no `starting`, `unhealthy` ni ausencia de HEALTHCHECK) |
+
+Los comentarios se ignoran como lo hace Docker: un `# USER app`, un `HEALTHCHECK` comentado o un `0.0.0.0` en un comentario no cuentan. `verificar_dockerfile.py` es una validación **sintáctica**: no demuestra la ausencia absoluta de secretos; la imagen construida se inspecciona con `verificar_imagen.py`.
+
+`verificar_imagen.py` usa el puerto 8099 y el nombre reservado `stockia-verif-b37`. Si el puerto está ocupado, termina con código 2 sin detener ningún proceso. Si ya existe un contenedor con ese nombre, no lo toca: usa un nombre con sufijo aleatorio. Elimina siempre su contenedor temporal (por ID), apruebe o falle. Códigos: 0 todo PASA, 1 alguna FALLA, 2 entorno no disponible.
+
+### Limpieza
+
+```powershell
+docker stop stockia-demo
+docker rm stockia-demo
+docker rmi stockia:0.1      # opcional: elimina también la imagen
+```
+
+Comprueba antes el nombre: no detengas ni elimines contenedores que no sean de StockIA.
+
+### Limitaciones conocidas
+
+- **Trazas de Uvicorn (riesgo heredado del Bloque 36).** Dentro de Docker el comportamiento es el mismo: la salida de Uvicorn, incluida una posible traza completa de una excepción no controlada (logger `uvicorn.error`), va a `docker logs` y el motor la conserva mientras exista el contenedor. Ejecutar en un contenedor **no** mitiga el riesgo; sigue abierto hasta resolver y verificar CA-16 (H4).
+- **Registros de acceso.** Uvicorn registra método, ruta, código de estado y la dirección de origen de cada petición (no los cuerpos, así que no las preguntas). Las rutas `/productos/{sku}` incluyen el SKU consultado.
+- **Dependencias transitivas sin fijar.** `requirements.txt` fija los paquetes directos; starlette, anyio, click, etc. se resuelven al construir, y una reconstrucción futura puede traer otras versiones. Pendiente: archivo de restricciones o bloqueo con hashes.
+- **Reproducibilidad no probada en otro equipo**, arquitectura (solo `linux/amd64`) ni sistema operativo anfitrión (solo Windows 11 con Docker Desktop).
+- **CA-17 sigue PENDIENTE:** exige clon limpio, solo pasos del README y prueba cronometrada en el entorno de prueba definido (H4).
+- La imagen no está publicada en ningún registro ni preparada para producción (sin TLS, autenticación ni límites de recursos).
+
+## Pendientes
+
 ### Funcionalidades pendientes
 
 - **H2:** conector con interfaz común y búsqueda sobre una fuente persistente de datos ficticios (CA-04 a CA-07).
 - **H3:** consulta de existencias con consultas predefinidas y parametrizadas (CA-08 a CA-10, CA-15).
-- **H4:** respuestas con Gemini y abstención, configuración de logs del servicio (CA-16) y Docker (CA-17).
+- **H4:** respuestas con Gemini y abstención y configuración de logs del servicio (CA-16). Docker: primera imagen construida y verificada en el Bloque 37; CA-17 (clon limpio + README, cronometrado) sigue PENDIENTE.
 - **H5:** pruebas de aceptación, documentación final y defensa.
 - **Bloque 34:** revisión cruzada humana en `docs/revision_alcance.md`.

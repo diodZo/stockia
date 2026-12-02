@@ -1,0 +1,9 @@
+# StockIA — dependencias de DESARROLLO y PRUEBAS (Bloque 37).
+# Incluye las de ejecución y añade las herramientas de prueba. No se instala en la imagen Docker.
+-r requirements.txt
+# Cliente HTTP que importa fastapi.testclient.TestClient (starlette 1.10.0: "import httpx2 as httpx").
+# Es el paquete httpx2 (github.com/pydantic/httpx2), no httpx; lo usan pruebas, cliente_externo.py
+# y los verificadores.
+httpx2==2.13.0
+# Ejecutor de las pruebas parametrizadas (tests/test_casos_http.py).
+pytest==9.1.1

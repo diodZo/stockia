@@ -1,10 +1,7 @@
-# StockIA — dependencias del servicio HTTP (Bloque 35).
-# Versiones fijadas según el material del Bloque 35. No actualizar sin revisar compatibilidad.
+# StockIA — dependencias de EJECUCIÓN del servicio HTTP (Bloques 35 y 37).
+# Es lo único que se instala en la imagen Docker. Versiones fijadas según el material del curso;
+# no actualizar sin revisar compatibilidad. El servicio solo importa fastapi (con starlette),
+# pydantic y se arranca con uvicorn.
 fastapi==0.143.0
 uvicorn==0.46.0
 pydantic==2.13.3
-# Cliente HTTP que importa fastapi.testclient.TestClient (starlette 1.10.0: "import httpx2 as httpx").
-# Es el paquete httpx2 (github.com/pydantic/httpx2), no httpx; solo se usa en pruebas y verificadores.
-httpx2==2.13.0
-# Bloque 36: ejecutor de las pruebas parametrizadas (tests/test_casos_http.py). Versión del material del curso.
-pytest==9.1.1

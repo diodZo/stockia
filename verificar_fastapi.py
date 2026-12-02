@@ -1,6 +1,7 @@
 """Verificador del entorno FastAPI de StockIA (Bloque 35).
 
-Muestra las versiones realmente instaladas, las compara con requirements.txt y
+Muestra las versiones realmente instaladas, las compara con requirements-dev.txt
+(que incluye requirements.txt) y
 confirma que FastAPI, Uvicorn, Pydantic y el cliente de pruebas se pueden importar.
 Informa qué paquete proporciona el cliente HTTP de fastapi.testclient.TestClient
 (starlette 1.x importa httpx2 y solo recurre a httpx, obsoleto, si httpx2 falta).
@@ -22,12 +23,19 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent
 REQUIREMENTS = RAIZ / "requirements.txt"
+# Bloque 37: httpx2 y pytest están en requirements-dev.txt, que incluye requirements.txt con "-r".
+REQUIREMENTS_DEV = RAIZ / "requirements-dev.txt"
 MODULOS = {"fastapi": "fastapi", "uvicorn": "uvicorn", "pydantic": "pydantic", "httpx2": "httpx2"}
 
 
 def versiones_fijadas(ruta: Path = REQUIREMENTS) -> dict[str, str]:
+    """Versiones fijadas con '=='; sigue las inclusiones '-r archivo' (Bloque 37)."""
     fijadas = {}
     for linea in ruta.read_text(encoding="utf-8").splitlines():
+        incluido = re.match(r"^\s*-r\s+(\S+)", linea)
+        if incluido:
+            fijadas.update(versiones_fijadas(ruta.parent / incluido.group(1)))
+            continue
         m = re.match(r"^\s*([A-Za-z0-9_.-]+)==([^\s#]+)", linea)
         if m:
             fijadas[m.group(1).lower()] = m.group(2)
@@ -60,8 +68,9 @@ def main() -> int:
     if not REQUIREMENTS.is_file():
         print("ERROR: no existe requirements.txt")
         return 1
-    fijadas = versiones_fijadas()
-    print("\nDependencias (requirements.txt -> instalada):")
+    origen = REQUIREMENTS_DEV if REQUIREMENTS_DEV.is_file() else REQUIREMENTS
+    fijadas = versiones_fijadas(origen)
+    print(f"\nDependencias ({origen.name} -> instalada):")
     for paquete, esperada in fijadas.items():
         instalada = version_instalada(paquete)
         ok = instalada == esperada
