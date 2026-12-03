@@ -1,0 +1,6 @@
+# StockIA — dependencias de EJECUCIÓN de la interfaz web (Bloque 38).
+# Mismas versiones fijadas que la API (requirements.txt de la raíz). El reenvío a la API usa
+# urllib de la biblioteca estándar: no hace falta un cliente HTTP adicional.
+fastapi==0.143.0
+uvicorn==0.46.0
+pydantic==2.13.3

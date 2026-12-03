@@ -379,10 +379,15 @@ def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="Verificación estática del Dockerfile de StockIA (DF-1 a DF-7).")
-    parser.add_argument("--dockerfile", type=Path, default=DOCKERFILE)
+    # Bloque 38: la ruta también se acepta como argumento posicional (verificar_dockerfile.py interfaz/Dockerfile).
+    parser.add_argument("ruta", nargs="?", type=Path, default=None, help="Dockerfile a verificar (equivale a --dockerfile)")
+    parser.add_argument("--dockerfile", type=Path, default=None)
     parser.add_argument("--dockerignore", type=Path, default=None,
                         help="por defecto, .dockerignore junto al Dockerfile")
     args = parser.parse_args(argv)
+    if args.ruta and args.dockerfile and args.ruta != args.dockerfile:
+        parser.error("indica el Dockerfile una sola vez (posicional o --dockerfile)")
+    args.dockerfile = args.ruta or args.dockerfile or DOCKERFILE
     dockerignore = args.dockerignore or args.dockerfile.parent / ".dockerignore"
 
     print("VERIFICACIÓN ESTÁTICA DEL DOCKERFILE — StockIA (Bloque 37)")
@@ -396,7 +401,7 @@ def main(argv: list[str] | None = None) -> int:
             nota = f"existe {alternativa.name}: Docker solo lee el nombre exacto .dockerignore"
     texto_ignore = dockerignore.read_text(encoding="utf-8") if dockerignore.is_file() else None
     resultados = verificar(args.dockerfile.read_text(encoding="utf-8"), texto_ignore, nota)
-    print(f"Dockerfile: {args.dockerfile.name} · contexto: {dockerignore.name}\n")
+    print(f"Dockerfile: {args.dockerfile.as_posix()} · contexto: {dockerignore.as_posix()}\n")
     for r in resultados:
         print(f"  [{'PASA ' if r.ok else 'FALLA'}] {r.id} {r.descripcion}: {r.detalle}")
     aprobadas = sum(r.ok for r in resultados)

@@ -1,0 +1,20 @@
+:root { color-scheme: light dark; --borde: #8884; --acento: #1f6feb; --aviso: #b26b00; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: Canvas; color: CanvasText; }
+main { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem; }
+h1 { margin: 0; }
+.aviso { color: var(--aviso); font-weight: 600; margin-top: .25rem; }
+label { display: block; font-weight: 600; margin-top: 1rem; }
+textarea { width: 100%; font: inherit; padding: .5rem; border: 1px solid var(--borde); border-radius: .375rem; }
+.ayuda { font-size: .875rem; opacity: .8; }
+button { font: inherit; padding: .5rem 1rem; border: 0; border-radius: .375rem; background: var(--acento); color: #fff; cursor: pointer; }
+button:disabled { opacity: .6; }
+#resultado { margin-top: 1.5rem; padding: 1rem; border: 1px solid var(--borde); border-radius: .5rem; }
+.estado { font-weight: 700; margin: 0 0 .5rem; }
+#resultado[data-estado="abstencion"] .estado { color: var(--aviso); }
+#resultado[data-estado="error"] .estado, #resultado[data-estado="error_validacion"] .estado,
+#resultado[data-estado="error_interno"] .estado { color: #d1242f; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: 0; }
+dt { font-weight: 600; }
+dd { margin: 0; overflow-wrap: anywhere; }
+footer { margin-top: 2rem; font-size: .8rem; opacity: .75; }

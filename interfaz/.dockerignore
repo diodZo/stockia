@@ -1,0 +1,35 @@
+# StockIA — contexto de construcción de la interfaz (Bloque 38).
+# El Dockerfile solo copia requirements.txt e interfaz_web/; esto evita que secretos,
+# entornos o cachés lleguen siquiera al contexto.
+
+# Secretos y credenciales
+.env
+.env.*
+**/.env
+**/.env.*
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+*credentials*
+*secret*
+
+# Control de versiones
+.git
+.gitignore
+
+# Entornos virtuales y cachés
+.venv
+.venv*
+venv
+**/__pycache__
+*.pyc
+.pytest_cache
+
+# Pruebas, documentación y archivos de Docker que la imagen no necesita
+tests
+*.md
+.dockerignore
+Dockerfile*
+*.log

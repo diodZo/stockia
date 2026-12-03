@@ -1,0 +1,73 @@
+# StockIA — composición de dos servicios (Bloque 38). MODO DEMO: sin Gemini ni datos reales.
+#
+#   navegador -> 127.0.0.1:8080 (interfaz) --red interna "stockia_default"--> http://api:8000 (api)
+#   herramientas/verificadores -> 127.0.0.1:8099 (api)
+#
+# Puertos publicados en el anfitrión (solo en 127.0.0.1, nunca en todas las interfaces):
+#   API       127.0.0.1:8099 -> contenedor 8000
+#   Interfaz  127.0.0.1:8080 -> contenedor 8080
+#
+# Configuración: Compose lee el archivo .env de esta carpeta (si existe) para sustituir ${...}.
+# Los valores por defecto son inocuos: sin .env, StockIA arranca en MODO DEMO "sin clave".
+# Ningún secreto se escribe en este archivo ni se pasa como argumento de construcción.
+# Limitación: una variable de entorno no queda en la imagen, pero quien administre Docker puede
+# verla con "docker inspect" o "docker compose config" (ver README, "Problemas frecuentes").
+
+name: stockia
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: stockia/api:0.2
+    environment:
+      ENTORNO: ${ENTORNO:-desarrollo}
+      # Opcional. Vacío = "sin clave". Con valor, /salud dice "configurado" (no valida la clave).
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    ports:
+      - "127.0.0.1:8099:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/salud', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+
+  interfaz:
+    build:
+      context: ./interfaz
+      dockerfile: Dockerfile
+    image: stockia/interfaz:0.1
+    environment:
+      # Nombre del servicio en la red de Compose; nunca localhost (sería el propio contenedor).
+      API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/salud', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"

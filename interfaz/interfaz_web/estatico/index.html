@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StockIA — consulta DEMO</title>
+  <link rel="stylesheet" href="/estilos.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>StockIA</h1>
+      <p class="aviso">MODO DEMO · inventario ficticio (DEMO-001 a DEMO-020) · sin Gemini · solo lectura</p>
+    </header>
+
+    <form id="formulario" autocomplete="off">
+      <label for="pregunta">Pregunta de inventario</label>
+      <textarea id="pregunta" name="pregunta" maxlength="500" rows="3" required>¿Cuántas unidades tenemos de DEMO-001?</textarea>
+      <p class="ayuda">Escribe un SKU, un nombre o una descripción de producto. Solo se admite lenguaje natural.</p>
+      <button id="enviar" type="submit">Consultar</button>
+    </form>
+
+    <section id="resultado" aria-live="polite" hidden>
+      <p id="estado" class="estado"></p>
+      <dl id="detalle"></dl>
+      <p id="respuesta" class="respuesta"></p>
+    </section>
+
+    <footer>
+      <p>Interfaz académica del Bloque 38: demuestra la comunicación entre dos servicios de Docker Compose.
+         La interfaz reenvía la pregunta a la API por la red interna (<code>http://api:8000</code>).</p>
+    </footer>
+  </main>
+</body>
+</html>

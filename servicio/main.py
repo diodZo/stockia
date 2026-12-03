@@ -16,7 +16,7 @@ from typing import Annotated
 from fastapi import Body, Depends, FastAPI, Path, Request
 from fastapi.responses import JSONResponse
 
-from servicio import VERSION
+from servicio import VERSION, config
 from servicio.errores import (
     MENSAJE_SKU_NO_ENCONTRADO,
     RESPUESTA_CONSULTA_ERROR_INTERNO,
@@ -127,11 +127,17 @@ EJEMPLOS_CONSULTA = {
     response_model=RespuestaSalud,
     tags=[TAG_SERVICIO],
     summary="Estado del servicio",
-    description="Comprobación técnica auxiliar. Responde sin Gemini, sin claves y sin credenciales.",
+    description=(
+        "Comprobación técnica auxiliar. Responde sin Gemini, sin claves y sin credenciales. Informa el entorno "
+        "y si GEMINI_API_KEY está definida ('configurado') o no ('sin clave'), nunca su valor. 'configurado' no "
+        "valida la clave ni comprueba la conexión con Gemini."
+    ),
     responses={200: {"description": "El servicio está disponible (JSON)."}},
 )
 def salud() -> RespuestaSalud:
-    return RespuestaSalud(estado="ok", servicio="StockIA", version=VERSION, modo="DEMO")
+    # Lectura diferida: el entorno se consulta en cada petición, no al importar el módulo.
+    return RespuestaSalud(estado="ok", servicio="StockIA", version=VERSION, modo="DEMO",
+                          entorno=config.entorno(), modelo=config.estado_modelo())
 
 
 @app.post(

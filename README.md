@@ -5,13 +5,185 @@ Inteligencia que conoce tu inventario.  Asistente inteligente de inventarios par
 
 StockIA es un asistente de consulta de inventarios para microempresas. Permite que el personal de venta pregunte por un producto (SKU, nombre o descripción) y reciba su disponibilidad con la fuente de los datos, o una abstención explícita cuando la información no basta. El caso de referencia es GL Repuestos, una tienda de repuestos y accesorios para motocicletas. El MVP trabaja solo con datos ficticios, en modo de solo lectura.
 
-> Estado: **Bloque 36** (validación de entradas, errores HTTP y pruebas desde un cliente externo sobre el servicio del hito H1, MODO DEMO), listo para revisión. La revisión cruzada humana del Bloque 34 sigue **pendiente**; los hitos H2 a H5 no están cerrados y el Gate 3 no está aprobado.
+> Estado: **Bloque 38** (gestión de secretos, Docker Compose con dos servicios y verificación cruzada, MODO DEMO), listo para revisión. La verificación cruzada del Bloque 38 ([docs/verificacion_cruzada.md](docs/verificacion_cruzada.md)) y la revisión cruzada humana del Bloque 34 siguen **pendientes**; los hitos H2 a H5 no están cerrados, el Gate 3 no está aprobado y StockIA no está preparado para producción.
+
+Las seis secciones siguientes explican, paso a paso, cómo arrancar y comprobar StockIA con Docker Compose sin conocer el proyecto. La documentación técnica de cada bloque está más abajo.
+
+## Requisitos
+
+| Herramienta | Para qué | Versión probada |
+|---|---|---|
+| Git | Clonar el repositorio | cualquiera reciente |
+| Docker Desktop (motor Linux) con Docker Compose v2 | Construir y ejecutar los dos servicios | Docker 28.3.2, Compose v2.38.2 (Windows 11) |
+| Python 3.10 o superior | Solo para ejecutar los verificadores (no hace falta para usar StockIA) | 3.13.5 |
+
+No se necesita ninguna cuenta, clave de Gemini, base de datos ni conexión con sistemas reales: StockIA funciona en **MODO DEMO** con 20 productos ficticios (`DEMO-001` a `DEMO-020`).
+
+Deben estar libres estos dos puertos del equipo (solo se publican en `127.0.0.1`, no en la red):
+
+| Puerto del equipo | Servicio | Puerto en el contenedor | Uso |
+|---|---|---|---|
+| `127.0.0.1:8080` | `interfaz` | `8080` | Página web para personas |
+| `127.0.0.1:8099` | `api` | `8000` | API HTTP (FastAPI) para herramientas y verificadores |
+
+Dentro de la red de Compose la interfaz llama a la API por su nombre interno, `http://api:8000`. Ese nombre solo existe entre contenedores: desde el navegador se usa `127.0.0.1`.
+
+**1. Clonar el repositorio.**
+
+```powershell
+git clone https://github.com/diodZo/stockia.git
+cd stockia
+```
+
+Resultado esperado: una carpeta `stockia` con `compose.yaml`, `Dockerfile`, `.env.example`, `servicio/` e `interfaz/`.
+
+**2. Comprobar Docker Desktop y Docker Compose.** Inicia Docker Desktop y espera a que indique que el motor está en marcha.
+
+```powershell
+docker --version            # cliente instalado, p. ej. "Docker version 28.3.2"
+docker info --format "{{.ServerVersion}}"   # versión del MOTOR, p. ej. "28.3.2"
+docker compose version      # p. ej. "Docker Compose version v2.38.2-desktop.1"
+```
+
+Si `docker info` falla con un mensaje que menciona `dockerDesktopLinuxEngine`, el motor no está iniciado (ver "Problemas frecuentes").
+
+## Configuración
+
+**3. Crear `.env` a partir de `.env.example`** (opcional: sin `.env` se usan los valores por defecto). El comando no sobrescribe un `.env` que ya exista:
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }   # PowerShell
+```
+
+```bash
+cp -n .env.example .env                                      # Git Bash / Linux / macOS
+```
+
+Docker Compose lee automáticamente el archivo `.env` de la carpeta del proyecto para completar las variables `${...}` de `compose.yaml`.
+
+**4. Qué significa cada variable** (todas están en [.env.example](.env.example)):
+
+| Variable | Obligatoria | Valor por defecto | Significado |
+|---|---|---|---|
+| `GEMINI_API_KEY` | No | vacía | Secreto opcional para una futura integración con Gemini (hito H3). **Déjala vacía.** |
+| `ENTORNO` | No | `desarrollo` | Nombre del entorno que informa `/salud`: `desarrollo`, `pruebas`, `demo` o `produccion` (otro valor se muestra como `desconocido`). No es sensible. |
+
+**5. Por qué la clave de Gemini puede quedar vacía.** En este bloque StockIA no llama a Gemini: interpreta las preguntas con reglas deterministas y lee las cantidades de un inventario ficticio en memoria. Con la clave vacía, `GET /salud` informa `"modelo": "sin clave"`. Si se escribe un valor, informa `"modelo": "configurado"`, lo que **solo significa que la variable existe**: no se valida la clave ni se comprueba la conexión con Gemini. Para probar no uses nunca una clave real.
+
+Reglas de secretos:
+
+- `.env` está en `.gitignore` y en `.dockerignore`: no se versiona ni entra en las imágenes. `.env.example` sí se versiona y nunca debe contener valores reales.
+- Ningún `Dockerfile` declara `ARG` ni `ENV` con claves, y `compose.yaml` no contiene valores secretos: solo `${GEMINI_API_KEY:-}`.
+- Limitación: una variable de entorno no queda grabada en la imagen, pero **quien administre Docker puede verla** con `docker inspect <contenedor>` o `docker compose config`. No compartas la salida de esos comandos si definiste una clave.
+
+## Cómo arrancar
+
+**6. Construir y arrancar los dos servicios** desde la carpeta del repositorio:
+
+```powershell
+docker compose up -d --build
+```
+
+La primera vez descarga la imagen base `python:3.11.18-slim-trixie` e instala dependencias (uno o dos minutos). Resultado esperado al final:
+
+```text
+ ✔ Container stockia-api-1       Healthy
+ ✔ Container stockia-interfaz-1  Started
+```
+
+La interfaz arranca solo cuando la API está `healthy` (`depends_on` con `condition: service_healthy`). Para que el comando espere también a la interfaz, añade `--wait`: `docker compose up -d --build --wait`.
+
+**7. Abrir la interfaz:** http://127.0.0.1:8080. La página muestra el aviso "MODO DEMO" y la pregunta de ejemplo `¿Cuántas unidades tenemos de DEMO-001?`. Al pulsar **Consultar** debe aparecer "Respondida", producto `DEMO-001 · Filtro de aceite FA-150`, cantidad `12` y fuente `inventario_simulado`. Prueba también `¿Tienen repuestos?`: aparece una **abstención** (no se identifica un único producto y no se informa cantidad).
+
+**8. Consultar la API directamente** (http://127.0.0.1:8099; documentación interactiva en http://127.0.0.1:8099/docs):
+
+```powershell
+curl.exe -s http://127.0.0.1:8099/salud
+```
+
+Resultado esperado:
+
+```json
+{"estado":"ok","servicio":"StockIA","version":"0.2.0","modo":"DEMO","entorno":"desarrollo","modelo":"sin clave"}
+```
+
+Consulta de inventario (en Windows PowerShell 5.1 se leen los bytes como UTF-8 para ver bien las tildes):
+
+```powershell
+$cuerpo = [Text.Encoding]::UTF8.GetBytes('{"pregunta": "¿Cuántas unidades tenemos de DEMO-001?"}')
+$r = Invoke-WebRequest http://127.0.0.1:8099/consulta -Method Post -ContentType "application/json; charset=utf-8" -Body $cuerpo -UseBasicParsing
+[Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray())
+```
+
+Resultado esperado: `"estado":"respondida"`, `"cantidad":12` y `"fuente":"inventario_simulado"`. La misma consulta a través de la interfaz se envía a `http://127.0.0.1:8080/api/consulta`.
+
+## Cómo comprobar que funciona
+
+**9. Comprobar que ambos servicios están saludables:**
+
+```powershell
+docker compose ps
+```
+
+Resultado esperado: dos filas, `stockia-api-1` y `stockia-interfaz-1`, con `STATUS` `Up ... (healthy)` y los puertos `127.0.0.1:8099->8000/tcp` y `127.0.0.1:8080->8080/tcp`. Si alguno dice `(health: starting)`, espera unos segundos; si dice `(unhealthy)`, revisa `docker compose logs api` o `docker compose logs interfaz`. La interfaz tiene su propia salud en http://127.0.0.1:8080/salud.
+
+**10. Ejecutar los verificadores.** Requieren Python y las dependencias de desarrollo (una sola vez):
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+```
+
+`verificar_stack.py` y `verificar_escenarios.py` arrancan y apagan la composición por su cuenta: **antes, detén la tuya** con `docker compose down` y deja libres los puertos 8080 y 8099.
+
+| Comando | Qué comprueba | Resultado esperado |
+|---|---|---|
+| `docker compose config --quiet` | Sintaxis de `compose.yaml` | Sin salida, código 0 |
+| `.\.venv\Scripts\python.exe verificar_dockerfile.py` | DF-1 a DF-7 del `Dockerfile` de la API (estático) | `Reglas: 7 de 7 PASA.` |
+| `.\.venv\Scripts\python.exe verificar_dockerfile.py interfaz/Dockerfile` | DF-1 a DF-7 del Dockerfile de la interfaz | `Reglas: 7 de 7 PASA.` |
+| `.\.venv\Scripts\python.exe buscar_secretos.py stockia/api:0.2 stockia/interfaz:0.1` | SEC-1 a SEC-5: secretos en archivos versionables, `.env` ignorado y no versionado, `.env.example` sin valores, imágenes sin secretos | `Verificaciones: 5 de 5 PASA.` (sin imágenes, SEC-5 queda `NO EJECUTADA` y el código es 2) |
+| `.\.venv\Scripts\python.exe verificar_stack.py` | STK-1 a STK-7: arranque, salud, API, comunicación real interfaz → API, 19 casos HTTP y apagado limpio | `Controles: 7 de 7 PASA.` |
+| `.\.venv\Scripts\python.exe verificar_escenarios.py` | Escenarios A a E de configuración (sin clave, clave sintética, variable ausente, valor modificado, fuga intencional) | `Escenarios: 5 de 5 PASA.` |
+| `.\.venv\Scripts\python.exe verificar_entrega.py` | ENT-1 a ENT-7 de la entrega | Código distinto de 0 y ENT-6 `PENDIENTE` mientras no exista una verificación cruzada auténtica |
+| `.\.venv\Scripts\python.exe -m pytest -q` | Todas las pruebas automáticas (Docker simulado) | `... passed, ... skipped` sin fallos |
+
+Los verificadores con Docker usan una configuración **aislada** (archivo de entorno temporal con `GEMINI_API_KEY` vacía): no leen ni modifican tu `.env`. Nunca imprimen valores de variables.
+
+## Cómo detener
+
+**11. Detener la composición:**
+
+```powershell
+docker compose down
+```
+
+Resultado esperado: `Container stockia-interfaz-1 Removed`, `Container stockia-api-1 Removed` y `Network stockia_default Removed`. `docker compose ps -a` ya no lista nada. Las imágenes `stockia/api:0.2` y `stockia/interfaz:0.1` se conservan para el próximo arranque; para borrarlas también: `docker compose down --rmi local`. No uses `docker rm -f` ni `docker system prune` sobre contenedores o imágenes que no sean de StockIA.
+
+## Problemas frecuentes
+
+**12. Cómo identificar los errores habituales:**
+
+| Síntoma | Causa | Qué hacer |
+|---|---|---|
+| `error during connect ... dockerDesktopLinuxEngine` | El motor de Docker no está iniciado | Abre Docker Desktop y espera a que el motor esté en marcha; repite `docker info`. |
+| `Bind for 127.0.0.1:8080 failed: port is already allocated` (o 8099) | Otro programa o contenedor usa ese puerto | `Get-NetTCPConnection -LocalPort 8080 -State Listen` muestra el proceso. Ciérralo tú si es tuyo; no detengas servicios ajenos. Un contenedor `stockia-demo` del Bloque 37 también usa 8099. |
+| `verificar_stack.py` termina con código 2 y "ya existen contenedores del proyecto 'stockia'" | Tu composición sigue en marcha | `docker compose down` y vuelve a ejecutarlo. |
+| `dependency failed to start: container stockia-api-1 is unhealthy` | La API no supera su comprobación de salud | `docker compose logs api` y busca el error de arranque. |
+| La interfaz muestra "Error HTTP 502 · La API de StockIA no está disponible" | La interfaz no alcanza `http://api:8000` | `docker compose ps`: la API debe estar `healthy`. No cambies `API_URL` a `localhost`: dentro del contenedor de la interfaz, `localhost` es la propia interfaz. |
+| La interfaz muestra "Error HTTP 400 · Solo se admiten preguntas de inventario en lenguaje natural" | La pregunta parece código, SQL o un comando (`;`, `|`, `SELECT`, `import`, `rm`...) | Escribe la pregunta en lenguaje natural. |
+| Cambiaste `.env` y `/salud` sigue igual | Un contenedor conserva las variables con las que se creó; `docker compose restart` no las vuelve a leer | Recrea solo la API: `docker compose up -d --force-recreate api`. |
+| `/salud` dice `configurado` pero no hay respuestas con IA | `configurado` solo indica que la variable existe; Gemini no está conectado en este bloque | Es el comportamiento esperado (MODO DEMO). |
+| `docker compose config` o `docker inspect` muestran tu clave | Compose sustituye las variables y Docker guarda el entorno del contenedor | No compartas esas salidas. Para la demostración deja `GEMINI_API_KEY` vacía. |
+| Tildes mal mostradas en PowerShell 5.1 (`Cu�ntas`) | `Invoke-RestMethod` no lee la respuesta como UTF-8 | Usa el ejemplo del paso 8 o PowerShell 7. |
+| `verificar_entrega.py` termina con código distinto de 0 y ENT-6 `PENDIENTE` | Falta la verificación cruzada humana | Es lo esperado hasta completar [docs/verificacion_cruzada.md](docs/verificacion_cruzada.md); no se puede aprobar automáticamente. |
 
 ## Documentación
 
 - [Ficha de diseño funcional](docs/ficha_diseno_funcional.md): problema de negocio, requerimientos y alcance del MVP, arquitectura, criterios de aceptación y plan por hitos.
 - [Registro de revisión cruzada](docs/revision_alcance.md): plantilla pendiente de completar por la persona revisora.
 - [Diagrama de arquitectura](docs/diagrama_arquitectura.png) (fuente editable: [docs/generar_diagrama.py](docs/generar_diagrama.py), requiere Pillow).
+- [Verificación cruzada del Bloque 38](docs/verificacion_cruzada.md): registro PENDIENTE de la revisión siguiendo solo este README.
+- [Informe del Bloque 38](docs/informe_bloque_38.md): resultados técnicos de secretos, Compose y escenarios.
 
 ## Verificaciones del Bloque 33
 
@@ -316,6 +488,72 @@ Comprueba antes el nombre: no detengas ni elimines contenedores que no sean de S
 - **CA-17 sigue PENDIENTE:** exige clon limpio, solo pasos del README y prueba cronometrada en el entorno de prueba definido (H4).
 - La imagen no está publicada en ningún registro ni preparada para producción (sin TLS, autenticación ni límites de recursos).
 
+## Secretos y Docker Compose (Bloque 38)
+
+Las instrucciones de uso están en las seis secciones del principio ("Requisitos" a "Problemas frecuentes"). Esta sección resume el diseño. Informe de la verificación: [docs/informe_bloque_38.md](docs/informe_bloque_38.md).
+
+### Archivos
+
+| Archivo | Función |
+|---|---|
+| `servicio/config.py` | Lectura diferida del entorno: `entorno()`, `modelo_configurado()`, `estado_modelo()` y `clave_modelo()` (lanza `ConfiguracionIncompleta` si falta). Nada se lee al importar. |
+| `.env.example` | Plantilla versionada: `GEMINI_API_KEY` vacía y `ENTORNO=desarrollo`. |
+| `compose.yaml` | Proyecto `stockia` con los servicios `api` (`stockia/api:0.2`) e `interfaz` (`stockia/interfaz:0.1`). |
+| `interfaz/` | Segundo servicio: `Dockerfile`, `.dockerignore`, `requirements.txt` y `interfaz_web/` (FastAPI + página estática). |
+| `buscar_secretos.py` | Detector SEC-1 a SEC-5. |
+| `verificar_stack.py` | Verificador STK-1 a STK-7 con Docker real. |
+| `verificar_escenarios.py` | Escenarios A a E de configuración con Docker real. |
+| `verificar_entrega.py` | Controles ENT-1 a ENT-7 de la entrega. |
+| `docs/verificacion_cruzada.md` | Registro de la verificación cruzada (VC-1 a VC-6), PENDIENTE. |
+
+### Cambios en `GET /salud`
+
+Conserva los cuatro campos anteriores (`estado`, `servicio`, `version`, `modo`) y añade dos campos **no sensibles**: `entorno` (valor de `ENTORNO`, o `desconocido` si no es uno de los admitidos, para no reflejar texto arbitrario) y `modelo` (`configurado` o `sin clave`). Nunca devuelve el valor de la clave. La versión de la API pasa a `0.2.0`. La prueba heredada `test_salud`, que comparaba el JSON completo, se actualizó para incluir los dos campos nuevos. `POST /consulta`, `GET /productos/{sku}`, los contratos de error, los 20 productos DEMO y los criterios de aceptación no cambian.
+
+### Arquitectura de la composición
+
+```text
+navegador ──127.0.0.1:8080──▶ interfaz (FastAPI, UID 10001)
+                                  │  POST /api/consulta  (mismo origen: sin CORS)
+                                  ▼  red interna stockia_default, API_URL=http://api:8000
+                              api (FastAPI, UID 10001) ◀──127.0.0.1:8099── verificadores / curl
+```
+
+- La interfaz es un proxy de **una sola ruta**: recibe `{"pregunta": ...}` en `/api/consulta`, la reenvía a `POST http://api:8000/consulta` y devuelve el código HTTP y el JSON de la API (respondida, abstención o error). Si la API no responde, devuelve un 502 controlado (`api_no_disponible`).
+- Rechaza con 400 (`entrada_rechazada`) las entradas que parecen código Python, SQL o comandos de sistema, y las de más de 500 caracteres. Es una defensa adicional: la API nunca ejecuta el texto de la pregunta.
+- La página usa `textContent` (no inserta HTML recibido) y cabeceras `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options` y `Referrer-Policy`.
+- Ambos servicios: `user: "10001:10001"`, `read_only: true` (con `/tmp` en memoria), `cap_drop: [ALL]`, `no-new-privileges` y healthcheck propio sobre `/salud`. La interfaz declara `depends_on: api: condition: service_healthy`.
+
+### Verificadores
+
+| Control | Qué comprueba |
+|---|---|
+| SEC-1 | Archivos versionables (`git ls-files` + no ignorados) sin valores con formato de clave ni asignaciones literales a variables de credencial; en Dockerfile, ningún `ENV`/`ARG` con nombre de credencial; en compose, ningún `build.args` de credencial |
+| SEC-2 | `git check-ignore` confirma que `.env` se ignora |
+| SEC-3 | Ningún `.env` ni `.env.*` (salvo `.env.example`) en el índice de Git |
+| SEC-4 | `.env.example` existe y sus variables de credencial están vacías |
+| SEC-5 | Imágenes: `Config.Env`, etiquetas, historial de construcción (`ENV`, `ARG`, `RUN` con `--build-arg`) y archivos de `/app`. `NO EJECUTADA` (no PASA) sin imagen o sin Docker |
+| STK-1 | `docker compose config` válido y reglas: 2 servicios, imagen versionada no `latest`, `build`, healthcheck, `depends_on` `service_healthy`, `API_URL` con host `api`, puertos `127.0.0.1:8099` y `127.0.0.1:8080` |
+| STK-2 | `docker compose up -d --build --wait` y ambos servicios `running` |
+| STK-3 | Ambos `healthy` y PID 1 sin UID 0 |
+| STK-4 | `GET http://127.0.0.1:8099/salud` responde StockIA con `modelo` `sin clave` |
+| STK-5 | La página carga; la pregunta de demostración vía interfaz devuelve DEMO-001 con 12; un SKU elegido al azar vía interfaz coincide con la API directa; `trace_id` distintos; abstención y 422 reenviados; el log de acceso de la API registra las peticiones; desde el contenedor `interfaz`, `http://api:8000` responde |
+| STK-6 | Los 19 casos de `casos.py` (8 V- y 11 I-) por HTTP real contra la API publicada |
+| STK-7 | `docker compose down --remove-orphans` (sin `-v` ni `--rmi`) y 0 contenedores del proyecto |
+| ENT-1 a ENT-7 | Composición con dependencia y sin `latest`; README con las seis secciones; variables de `.env.example` documentadas; archivos citados existentes y versionables; puertos documentados; verificación cruzada completa; SEC-1 a SEC-5 PASA |
+
+`verificar_entrega.py` comprueba el **formato** del registro de verificación cruzada (ENT-6), no su autenticidad: que una persona real haya seguido el README es responsabilidad de quien firma el registro. Mientras el registro esté PENDIENTE, ENT-6 aparece como `PENDIENTE` y el código de salida es 2.
+
+### Limitaciones y riesgos residuales
+
+- **Variables visibles para administradores de Docker.** `docker inspect` y `docker compose config` muestran los valores de entorno (comprobado en el escenario B con un valor sintético). Pasar la clave por entorno evita grabarla en la imagen, pero no la oculta del anfitrión. Una alternativa más fuerte (secretos de Compose montados como archivo) queda para cuando exista una integración real con Gemini.
+- **Riesgo heredado del Bloque 36 sin cambios:** una excepción no controlada puede llegar a `uvicorn.error` con su traza completa, ahora en `docker compose logs`. Sigue abierto hasta CA-16 (H4).
+- **Registros de acceso:** Uvicorn registra método, ruta, estado y dirección de origen en ambos servicios (no los cuerpos ni las preguntas).
+- **Filtro de la interfaz por patrones:** puede rechazar alguna pregunta legítima que contenga, por ejemplo, `;` o la palabra `select`, y no pretende ser una barrera de seguridad completa.
+- **Detector por patrones:** `buscar_secretos.py` no detecta un secreto con un nombre inocente y un formato desconocido.
+- **Dependencias transitivas sin fijar** (heredado del Bloque 37): por ejemplo, la imagen incluye `opentelemetry-api` como dependencia transitiva de FastAPI.
+- **Reproducibilidad** probada solo en Windows 11 con Docker Desktop (`linux/amd64`). La verificación en otro equipo es justamente VC-1 a VC-6, todavía PENDIENTE.
+
 ## Pendientes
 
 ### Funcionalidades pendientes
@@ -325,3 +563,4 @@ Comprueba antes el nombre: no detengas ni elimines contenedores que no sean de S
 - **H4:** respuestas con Gemini y abstención y configuración de logs del servicio (CA-16). Docker: primera imagen construida y verificada en el Bloque 37; CA-17 (clon limpio + README, cronometrado) sigue PENDIENTE.
 - **H5:** pruebas de aceptación, documentación final y defensa.
 - **Bloque 34:** revisión cruzada humana en `docs/revision_alcance.md`.
+- **Bloque 38:** verificación cruzada (VC-1 a VC-6) por una persona que siga solo este README, registrada en `docs/verificacion_cruzada.md`.

@@ -128,9 +128,21 @@ class RespuestaSalud(BaseModel):
 
     estado: Literal["ok"] = Field(description="'ok' si el servicio puede atender peticiones.", examples=["ok"])
     servicio: Literal["StockIA"] = Field(description="Nombre del servicio.", examples=["StockIA"])
-    version: str = Field(description="Versión de la API.", examples=["0.1.0"])
+    version: str = Field(description="Versión de la API.", examples=["0.2.0"])
     modo: Literal["DEMO"] = Field(
         description="'DEMO': el servicio usa solo el inventario simulado con datos ficticios.", examples=["DEMO"]
+    )
+    # Bloque 38: información de configuración NO sensible. Nunca se devuelve el valor de la clave.
+    entorno: str = Field(
+        description="Entorno de ejecución (variable ENTORNO; 'desarrollo' por defecto, 'desconocido' si no se reconoce).",
+        examples=["desarrollo"],
+    )
+    modelo: Literal["configurado", "sin clave"] = Field(
+        description=(
+            "'configurado' si GEMINI_API_KEY tiene un valor no vacío; 'sin clave' si no. 'configurado' NO significa "
+            "que la clave sea válida ni que Gemini responda: no se valida ni se conecta en este bloque."
+        ),
+        examples=["sin clave"],
     )
 
 

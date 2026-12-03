@@ -6,4 +6,4 @@ Tres capas:
     main.py      aplicación FastAPI: endpoints, OpenAPI y delegación a la lógica
 """
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"

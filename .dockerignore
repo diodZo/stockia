@@ -109,3 +109,9 @@ requirements-dev.txt
 # --- Archivos de Docker que no necesita la imagen ---
 .dockerignore
 Dockerfile.*
+
+# --- Bloque 38: segundo servicio y composición (no forman parte de la imagen de la API) ---
+interfaz
+compose.yaml
+compose.yml
+docker-compose.yml

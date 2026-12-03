@@ -14,6 +14,7 @@ import sys
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
@@ -77,7 +78,13 @@ class TestArranqueYSalud(BaseServicio):
     def test_salud(self):
         r = self.cliente.get("/salud")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json(), {"estado": "ok", "servicio": "StockIA", "version": "0.1.0", "modo": "DEMO"})
+        # Bloque 38: los 4 campos heredados no cambian; se añaden entorno y modelo (no sensibles).
+        # entorno_sin_claves() no se aplica al proceso de pruebas, así que se fija el entorno aquí.
+        with mock.patch.dict(os.environ, {"ENTORNO": ""}, clear=False):
+            os.environ.pop("GEMINI_API_KEY", None)
+            r = self.cliente.get("/salud")
+        self.assertEqual(r.json(), {"estado": "ok", "servicio": "StockIA", "version": "0.2.0", "modo": "DEMO",
+                                    "entorno": "desarrollo", "modelo": "sin clave"})
         self.assertEqual(r.headers["X-StockIA-Modo"], "DEMO")
 
 

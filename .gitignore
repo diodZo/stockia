@@ -150,7 +150,10 @@ activemq-data/
 *.sage.py
 
 # Environments
+# Bloque 38: ningún archivo de entorno se versiona, salvo la plantilla sin valores.
 .env
+.env.*
+!.env.example
 .envrc
 .venv
 env/
