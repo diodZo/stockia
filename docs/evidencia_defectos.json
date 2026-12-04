@@ -1,5 +1,5 @@
 {
-  "generado": "2026-12-04T00:26:11+00:00",
+  "generado": "2026-12-04T01:08:13+00:00",
   "python": "3.13.5",
   "defectos": [
     {
@@ -30,7 +30,7 @@
         ]
       },
       "original_sin_cambios": true,
-      "sha256_original": "7afa3f65fb5edaaf21018adaa6cc5bbff8b75f060dd0e27207391c5f64047342"
+      "sha256_original": "2f7a754d216c458c06bdd93aab684dd542835f9946bb24699aab8e443e4b1860"
     },
     {
       "id": "D-INV-2",
@@ -61,7 +61,7 @@
         ]
       },
       "original_sin_cambios": true,
-      "sha256_original": "7afa3f65fb5edaaf21018adaa6cc5bbff8b75f060dd0e27207391c5f64047342"
+      "sha256_original": "2f7a754d216c458c06bdd93aab684dd542835f9946bb24699aab8e443e4b1860"
     },
     {
       "id": "D-BUS-1",
@@ -70,10 +70,10 @@
       "prueba": "tests/parciales/test_busqueda.py",
       "descripcion": "se elimina la propiedad obligatoria sku_buscado de una identificación sku_inexistente",
       "resultado": "DETECTADO",
-      "motivo": "2 de 22 pruebas fallan por el defecto",
+      "motivo": "2 de 32 pruebas fallan por el defecto",
       "base": {
         "codigo": 0,
-        "pruebas": 22,
+        "pruebas": 32,
         "fallidas": 0,
         "errores": 0,
         "omitidas": 0,
@@ -81,7 +81,7 @@
       },
       "mutado": {
         "codigo": 1,
-        "pruebas": 22,
+        "pruebas": 32,
         "fallidas": 2,
         "errores": 0,
         "omitidas": 0,
@@ -91,7 +91,7 @@
         ]
       },
       "original_sin_cambios": true,
-      "sha256_original": "7afa3f65fb5edaaf21018adaa6cc5bbff8b75f060dd0e27207391c5f64047342"
+      "sha256_original": "2f7a754d216c458c06bdd93aab684dd542835f9946bb24699aab8e443e4b1860"
     },
     {
       "id": "D-RES-1",
@@ -121,7 +121,7 @@
         ]
       },
       "original_sin_cambios": true,
-      "sha256_original": "7afa3f65fb5edaaf21018adaa6cc5bbff8b75f060dd0e27207391c5f64047342"
+      "sha256_original": "2f7a754d216c458c06bdd93aab684dd542835f9946bb24699aab8e443e4b1860"
     },
     {
       "id": "D-RES-2",
@@ -155,7 +155,7 @@
         ]
       },
       "original_sin_cambios": true,
-      "sha256_original": "7afa3f65fb5edaaf21018adaa6cc5bbff8b75f060dd0e27207391c5f64047342"
+      "sha256_original": "2f7a754d216c458c06bdd93aab684dd542835f9946bb24699aab8e443e4b1860"
     },
     {
       "id": "D-CFG-1",
@@ -308,7 +308,7 @@
         ]
       },
       "original_sin_cambios": true,
-      "sha256_original": "0fd19e493608b6813138a3cd9f70112b45c641860d6b231e2c21b490aa60cf6b"
+      "sha256_original": "b24705d4278f79ae1966d6e4c34e63d09f90f8eb95acc44bf4bb42d54f94d244"
     },
     {
       "id": "D-CON-1",

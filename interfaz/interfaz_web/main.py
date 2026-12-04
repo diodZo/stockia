@@ -35,7 +35,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 VERSION = "0.1.0"
 API_URL_POR_DEFECTO = "http://api:8000"
 TIEMPO_ESPERA = 5.0
-MAX_LARGO = 500
+# Bloque 40 (iteración 1): límite de TRANSPORTE del proxy, no regla de negocio. La longitud válida de la
+# pregunta (3 a 500, CA-03) la decide la API y su 422; antes este valor era 500 y la interfaz respondía 400.
+MAX_LARGO = 10_000
 ESTATICO = Path(__file__).resolve().parent / "estatico"
 
 logger = logging.getLogger("stockia.interfaz")
@@ -78,7 +80,7 @@ def error(http: int, codigo: str, mensaje: str) -> JSONResponse:
     return JSONResponse(status_code=http, content={"origen": "interfaz", "codigo": codigo, "mensaje": mensaje})
 
 
-def reenviar_consulta(pregunta: str) -> tuple[int, Any]:
+def reenviar_consulta(pregunta: Any) -> tuple[int, Any]:
     """Envía la pregunta a POST {API_URL}/consulta. Devuelve (estado_http, cuerpo_json).
 
     Lanza ConnectionError si la API no responde o no devuelve JSON.
@@ -160,15 +162,25 @@ async def consulta(request: Request) -> JSONResponse:
         cuerpo = await request.json()
     except ValueError:
         return error(400, "entrada_rechazada", "El cuerpo no es un JSON válido.")
-    pregunta = cuerpo.get("pregunta") if isinstance(cuerpo, dict) else None
+    if not isinstance(cuerpo, dict):
+        return error(400, "entrada_rechazada", "El cuerpo debe ser un objeto JSON con el campo 'pregunta'.")
+    pregunta = cuerpo.get("pregunta")
+    # Bloque 40 (iteración 2): una "pregunta" ausente o no textual se reenvía a la API, que responde 422
+    # con su contrato (antes la interfaz respondía 400). El filtro de código solo se aplica al texto.
     if not isinstance(pregunta, str):
-        return error(400, "entrada_rechazada", "Falta el campo 'pregunta' o no es texto.")
+        if len(json.dumps(pregunta)) > MAX_LARGO:
+            return error(400, "entrada_rechazada", f"La pregunta supera los {MAX_LARGO} caracteres.")
+        return _reenviar(pregunta)
     if len(pregunta) > MAX_LARGO:
         return error(400, "entrada_rechazada", f"La pregunta supera los {MAX_LARGO} caracteres.")
     motivo = motivo_rechazo(pregunta)
     if motivo:
         return error(400, "entrada_rechazada",
                      f"Solo se admiten preguntas de inventario en lenguaje natural ({motivo}).")
+    return _reenviar(pregunta)
+
+
+def _reenviar(pregunta: Any) -> JSONResponse:
     try:
         estado, datos = reenviar_consulta(pregunta)
     except ConnectionError as exc:

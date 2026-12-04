@@ -55,7 +55,7 @@ Errores de validación: `errores_de(contrato, valor)` devuelve `campo: tipo de e
 | Componente | Entrada | Salida | Doble de prueba | Archivo | Defecto introducido | Detectado |
 |---|---|---|---|---|---|---|
 | `inventario` | `sku: str` | `Producto \| None`; `tuple[Producto]`; `fuente` | repositorio sintético o vacío | `tests/parciales/test_inventario.py` | D-INV-1: `listar()` devuelve `list` en vez de `tuple`; D-INV-2: `obtener()` deja de normalizar mayúsculas | sí (D-INV-1: 2 de 13 fallan; D-INV-2: 3 de 13) |
-| `busqueda` | `pregunta: str`, repositorio | `Identificacion` | repositorio sintético | `tests/parciales/test_busqueda.py` | D-BUS-1: `sku_inexistente` sin `sku_buscado` | sí (D-BUS-1: 2 de 22 fallan) |
+| `busqueda` | `pregunta: str`, repositorio | `Identificacion` | repositorio sintético | `tests/parciales/test_busqueda.py` | D-BUS-1: `sku_inexistente` sin `sku_buscado` | sí (D-BUS-1: 2 de 32 fallan) |
 | `respuestas` | `pregunta`, `trace_id?` | `ResultadoConsulta` | repositorio con fuente sintética | `tests/parciales/test_respuestas.py` | D-RES-1: 0 unidades -> `None`; D-RES-2: cantidad como texto | sí (D-RES-1: 2 de 17 fallan; D-RES-2: 6 de 17) |
 | `configuracion` | `ENTORNO`, `GEMINI_API_KEY` | `str`, `bool`, estado del modelo | `monkeypatch` con valores sintéticos | `tests/parciales/test_configuracion.py` | D-CFG-1: entorno por defecto `produccion` | sí (D-CFG-1: 3 de 17 fallan) |
 | `esquemas` | diccionario JSON | modelos Pydantic | ninguno (modelos puros) | `tests/parciales/test_esquemas.py` | D-ESQ-1: campo `cantidad` renombrado a `existencias` | sí (D-ESQ-1: 1 de 12 falla, la de contrato) |
@@ -92,7 +92,7 @@ Aislamiento común (`tests/parciales/conftest.py`, autouse): borra `GEMINI_API_K
 | Componente | Funciones de prueba | Pruebas ejecutadas (con parámetros) | Defectos | Detectados |
 |---|---|---|---|---|
 | `inventario` | 8 | 13 | 2 | 2 |
-| `busqueda` | 7 | 22 | 1 | 1 |
+| `busqueda` | 11 | 32 | 1 | 1 |
 | `respuestas` | 8 | 17 | 2 | 2 |
 | `configuracion` | 7 | 17 | 1 | 1 |
 | `esquemas` | 5 | 12 | 1 | 1 |
@@ -102,7 +102,7 @@ Aislamiento común (`tests/parciales/conftest.py`, autouse): borra `GEMINI_API_K
 | `contratos` | 6 | 6 | 1 | 1 |
 | pares | 7 | 35 | — | — |
 | cadena | 4 | 32 | — | — |
-| **Total** | **70** | **206** | **11** | **11** |
+| **Total** | **74** | **216** | **11** | **11** |
 
 ## Defectos ejecutados
 
@@ -152,7 +152,7 @@ Recorre entrada -> inventario -> búsqueda -> respuestas -> adaptador HTTP -> co
 ## Comandos de verificación
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest tests/parciales -q     # 206 pruebas, sin red, Docker ni claves
+.\.venv\Scripts\python.exe -m pytest tests/parciales -q     # 216 pruebas (Bloque 40: +10 de búsqueda), sin red, Docker ni claves
 .\.venv\Scripts\python.exe verificar_parciales.py           # PAR-1 a PAR-5 (vuelve a ejecutar los 11 defectos)
 .\.venv\Scripts\python.exe verificar_parciales.py --sin-mutaciones   # rápido; PAR-5 queda NO EJECUTADO (código 2)
 ```

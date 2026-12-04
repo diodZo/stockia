@@ -52,6 +52,35 @@ def test_sin_coincidencias(repo, pregunta):
     assert (ident.tipo, ident.producto, ident.candidatos) == ("sin_informacion", None, ())
 
 
+# --- Bloque 40 ----------------------------------------------------------------------------------------------
+
+def test_nombre_comun_de_un_tipo_unico_identifica_el_producto(repo):
+    """Escenario V-04: la única bujía del inventario es DEMO-004; no es una consulta ambigua."""
+    ident = identificar("¿Cuántas bujías hay?", repo)
+    assert ident.tipo == "producto" and ident.producto.sku == "DEMO-004"
+
+
+@pytest.mark.parametrize("pregunta", [
+    "¿Tienen cable de velocímetro?",                    # FA-01: "cable" coincide solo con DEMO-007 (embrague)
+    "¿Qué bujía es compatible con una Honda CB 190?",  # FA-02: compatibilidad no documentada
+    "¿Cuántos filtros hay?",                            # CA-12: DEMO-001 y DEMO-005
+])
+def test_control_una_palabra_parcial_no_identifica_un_producto(repo, pregunta):
+    """Controles de sobreajuste: coincidir en una palabra no basta si el resto de la pregunta no coincide."""
+    assert identificar(pregunta, repo).tipo != "producto"
+
+
+@pytest.mark.parametrize("pregunta, sku", [("¿Tienen espejos?", "DEMO-009"), ("¿hay baterias?", "DEMO-012")])
+def test_coincidencia_unica_completa(repo, pregunta, sku):
+    assert identificar(pregunta, repo).producto.sku == sku
+
+
+@pytest.mark.parametrize("pregunta", ["¿Tienen 14?", "¿Hay discos?", "¿Hay cadenas?", "¿Tienen aceite?"])
+def test_coincidencia_unica_no_aplica_a_numeros_ni_empates(repo, pregunta):
+    """Solo números (DEMO-004 tiene "14 mm") o empates entre productos: se mantiene la abstención."""
+    assert identificar(pregunta, repo).tipo != "producto"
+
+
 def test_normalizacion_y_palabras_clave():
     assert normalizar("BATERÍA Ñandú") == "bateria nandu"
     assert palabras_clave("¿Cuántas unidades tenemos de filtros?") == {"filtro"}  # sin palabras vacías, singular

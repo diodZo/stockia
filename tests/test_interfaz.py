@@ -136,12 +136,44 @@ class TestInterfaz(unittest.TestCase):
 
     def test_validacion_basica(self):
         with self.api():
-            self.assertEqual(self.cliente.post("/api/consulta", json={"texto": "x"}).status_code, 400)
-            self.assertEqual(self.cliente.post("/api/consulta", json={"pregunta": 5}).status_code, 400)
-            self.assertEqual(self.cliente.post("/api/consulta", json={"pregunta": "x" * 501}).status_code, 400)
+            # Bloque 40: campo ausente o no textual ya no se rechaza aquí (se delega a la API, ver iteración 2).
+            self.assertEqual(self.cliente.post("/api/consulta", json=["pregunta"]).status_code, 400)
+            self.assertEqual(self.cliente.post("/api/consulta", json={"pregunta": ["x"] * 5000}).status_code, 400)
+            # Bloque 40: el rechazo propio por longitud aplica ahora solo al límite de transporte.
+            self.assertEqual(self.cliente.post("/api/consulta", json={"pregunta": "x" * (interfaz.MAX_LARGO + 1)}).status_code, 400)
             r = self.cliente.post("/api/consulta", content=b"{", headers={"Content-Type": "application/json"})
             self.assertEqual(r.status_code, 400)
         self.assertEqual(self.peticiones, [])
+
+    # --- Bloque 40, iteración 1: la longitud válida la decide la API (CA-03: 501 caracteres -> 422) ---------
+    def test_pregunta_de_501_caracteres_se_delega_a_la_api(self):
+        error = {"estado": "error_validacion", "trace_id": "a" * 32, "respuesta": "Petición inválida",
+                 "producto": None, "cantidad": None, "fuente": None, "codigo": "entrada_invalida",
+                 "mensaje": "La petición no cumple el formato esperado."}
+        r = self.consultar("x" * 501, cuerpo=error, estado=422)
+        self.assertEqual(r.status_code, 422)
+        self.assertEqual(r.json()["codigo"], "entrada_invalida")
+        self.assertEqual(len(self.peticiones), 1)  # la pregunta llegó a la API
+        self.assertEqual(r.headers["X-StockIA-Origen"], "api")
+
+    def test_limite_de_transporte_sigue_protegiendo_la_api(self):
+        with self.api():
+            r = self.cliente.post("/api/consulta", json={"pregunta": "x" * (interfaz.MAX_LARGO + 1)})
+        self.assertEqual((r.status_code, r.json()["codigo"]), (400, "entrada_rechazada"))
+        self.assertGreater(interfaz.MAX_LARGO, 500)
+        self.assertEqual(self.peticiones, [])
+
+    # --- Bloque 40, iteración 2: el tipo de "pregunta" lo valida la API (contrato del Bloque 36: 422) ----------
+    def test_pregunta_no_textual_se_delega_a_la_api(self):
+        error = {"estado": "error_validacion", "trace_id": "b" * 32, "respuesta": "Petición inválida",
+                 "producto": None, "cantidad": None, "fuente": None, "codigo": "entrada_invalida",
+                 "mensaje": "La petición no cumple el formato esperado."}
+        for valor in (123, None, [1, 2], {"a": 1}, True):
+            with self.subTest(valor=valor):
+                self.peticiones.clear()
+                r = self.consultar(valor, cuerpo=error, estado=422)
+                self.assertEqual((r.status_code, r.json()["codigo"]), (422, "entrada_invalida"))
+                self.assertEqual(json.loads(self.peticiones[0].data), {"pregunta": valor})
 
     def test_rutas_inexistentes_controladas(self):
         r = self.cliente.get("/admin")

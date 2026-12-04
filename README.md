@@ -520,7 +520,7 @@ navegador ──127.0.0.1:8080──▶ interfaz (FastAPI, UID 10001)
 ```
 
 - La interfaz es un proxy de **una sola ruta**: recibe `{"pregunta": ...}` en `/api/consulta`, la reenvía a `POST http://api:8000/consulta` y devuelve el código HTTP y el JSON de la API (respondida, abstención o error). Si la API no responde, devuelve un 502 controlado (`api_no_disponible`).
-- Rechaza con 400 (`entrada_rechazada`) las entradas que parecen código Python, SQL o comandos de sistema, y las de más de 500 caracteres. Es una defensa adicional: la API nunca ejecuta el texto de la pregunta.
+- Rechaza con 400 (`entrada_rechazada`) las entradas que parecen código Python, SQL o comandos de sistema, los cuerpos que no son un objeto JSON y las que superan el límite de transporte de 10 000 caracteres. Es una defensa adicional: la API nunca ejecuta el texto de la pregunta. Desde el Bloque 40 una pregunta de 501 a 10 000 caracteres, ausente o no textual se reenvía a la API, que responde su 422 (CA-03); antes la interfaz respondía 400.
 - La página usa `textContent` (no inserta HTML recibido) y cabeceras `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options` y `Referrer-Policy`.
 - Ambos servicios: `user: "10001:10001"`, `read_only: true` (con `/tmp` en memoria), `cap_drop: [ALL]`, `no-new-privileges` y healthcheck propio sobre `/salud`. La interfaz declara `depends_on: api: condition: service_healthy`.
 
@@ -576,6 +576,18 @@ Se ejecutan **sin Docker, sin credenciales y sin conexión**: `tests/parciales/c
 | Docker | Imágenes, composición y escenarios reales | `verificar_imagen.py`, `verificar_stack.py`, `verificar_escenarios.py`, pruebas con `STOCKIA_DOCKER_TESTS=1` | Docker Desktop en marcha |
 
 `servicio/contratos.py` añade contratos Pydantic 2 estrictos para las interfaces internas; no cambia el esquema HTTP público. Dos defectos del catálogo (una ruta que devuelve `dict` y un inventario que devuelve `list`) pasan inadvertidos para las 90 pruebas HTTP, pero las pruebas parciales los detectan.
+
+## Bloque 40 — Ejecución end-to-end
+
+19 escenarios (`escenarios.py`, 7 categorías, expectativas tomadas de la ficha) se ejecutan por HTTP real: cliente `httpx2` → interfaz `127.0.0.1:8080/api/consulta` → proxy → API `http://api:8000/consulta` → lógica DEMO. Con la composición en marcha (`docker compose up -d --build --wait`):
+
+```powershell
+.\.venv\Scripts\python.exe ejecutar_escenarios.py --dos-veces      # por la interfaz, dos corridas comparadas
+.\.venv\Scripts\python.exe ejecutar_escenarios.py --destino api     # solo diagnóstico: API directa en 127.0.0.1:8099
+.\.venv\Scripts\python.exe verificar_ejecucion.py                  # EJE-1 a EJE-5
+```
+
+Línea base 16 de 19; tras cuatro iteraciones de una sola palanca (tres conservadas, una descartada por sobreajuste), 19 de 19. Cambios conservados: la interfaz deja que la API valide longitud y tipo (422 de CA-03 en lugar de 400 propio) y la búsqueda identifica un producto cuando es la única coincidencia y cubre toda la pregunta ("¿Cuántas bujías hay?" → DEMO-004). Detalle y evidencias: [docs/bitacora_ajustes.md](docs/bitacora_ajustes.md) e [docs/informe_bloque_40.md](docs/informe_bloque_40.md).
 
 ## Pendientes
 

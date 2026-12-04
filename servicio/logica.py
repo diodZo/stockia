@@ -168,7 +168,11 @@ def identificar(pregunta: str, repositorio: RepositorioInventario) -> Identifica
     if maximo == 0:
         return Identificacion("sin_informacion")
     mejores = tuple(p for s, p in puntajes if s == maximo)
-    if maximo >= MIN_PALABRAS_DESCRIPCION and len(mejores) == 1:
+    # Bloque 40 (iteración 4): con menos de MIN_PALABRAS_DESCRIPCION coincidencias también se identifica el
+    # producto si es el único mejor y cubre TODAS las palabras clave de la pregunta (al menos una no numérica):
+    # "¿Cuántas bujías hay?" -> DEMO-004, pero "cable de velocímetro" sigue en abstención.
+    cubre_toda_la_pregunta = maximo == len(clave) and any(not p.isdigit() for p in clave)
+    if len(mejores) == 1 and (maximo >= MIN_PALABRAS_DESCRIPCION or cubre_toda_la_pregunta):
         return Identificacion("producto", producto=mejores[0])
     return Identificacion("ambigua", candidatos=mejores)
 
