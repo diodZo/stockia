@@ -1,0 +1,343 @@
+{
+  "generado": "2026-12-04T00:26:11+00:00",
+  "python": "3.13.5",
+  "defectos": [
+    {
+      "id": "D-INV-1",
+      "componente": "inventario",
+      "archivo": "servicio/logica.py",
+      "prueba": "tests/parciales/test_inventario.py",
+      "descripcion": "listar() devuelve una lista mutable en lugar de una tupla (contrato de colección; invisible por HTTP)",
+      "resultado": "DETECTADO",
+      "motivo": "2 de 13 pruebas fallan por el defecto",
+      "base": {
+        "codigo": 0,
+        "pruebas": 13,
+        "fallidas": 0,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": []
+      },
+      "mutado": {
+        "codigo": 1,
+        "pruebas": 13,
+        "fallidas": 2,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": [
+          "failure: test_doble_con_datos_sinteticos_y_vacio: assert ([] == ()",
+          "failure: test_contrato_inventario: AssertionError: assert False"
+        ]
+      },
+      "original_sin_cambios": true,
+      "sha256_original": "7afa3f65fb5edaaf21018adaa6cc5bbff8b75f060dd0e27207391c5f64047342"
+    },
+    {
+      "id": "D-INV-2",
+      "componente": "inventario",
+      "archivo": "servicio/logica.py",
+      "prueba": "tests/parciales/test_inventario.py",
+      "descripcion": "segundo defecto: obtener() deja de normalizar mayúsculas y un SKU en minúsculas parece inexistente",
+      "resultado": "DETECTADO",
+      "motivo": "3 de 13 pruebas fallan por el defecto",
+      "base": {
+        "codigo": 0,
+        "pruebas": 13,
+        "fallidas": 0,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": []
+      },
+      "mutado": {
+        "codigo": 1,
+        "pruebas": 13,
+        "fallidas": 3,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": [
+          "failure: test_obtener_normaliza_mayusculas_y_espacios: AssertionError: assert None is Producto(sku='DEMO-004', nombre='Bujía estándar BJ-8', descripcion='Bujía de electrodo de níquel con rosca de 14 mm', existencias",
+          "failure: test_doble_con_datos_sinteticos_y_vacio: AttributeError: 'NoneType' object has no attribute 'existencias'",
+          "failure: test_contrato_inventario: AttributeError: 'NoneType' object has no attribute 'existencias'"
+        ]
+      },
+      "original_sin_cambios": true,
+      "sha256_original": "7afa3f65fb5edaaf21018adaa6cc5bbff8b75f060dd0e27207391c5f64047342"
+    },
+    {
+      "id": "D-BUS-1",
+      "componente": "busqueda",
+      "archivo": "servicio/logica.py",
+      "prueba": "tests/parciales/test_busqueda.py",
+      "descripcion": "se elimina la propiedad obligatoria sku_buscado de una identificación sku_inexistente",
+      "resultado": "DETECTADO",
+      "motivo": "2 de 22 pruebas fallan por el defecto",
+      "base": {
+        "codigo": 0,
+        "pruebas": 22,
+        "fallidas": 0,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": []
+      },
+      "mutado": {
+        "codigo": 1,
+        "pruebas": 22,
+        "fallidas": 2,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": [
+          "failure: test_sku_inexistente: AssertionError: assert ('sku_inexist...', None, None) == ('sku_inexist...MO-999', None)",
+          "failure: test_contrato_identificacion[DEMO-999]: pydantic_core._pydantic_core.ValidationError: 1 validation error for ContratoIdentificacion"
+        ]
+      },
+      "original_sin_cambios": true,
+      "sha256_original": "7afa3f65fb5edaaf21018adaa6cc5bbff8b75f060dd0e27207391c5f64047342"
+    },
+    {
+      "id": "D-RES-1",
+      "componente": "respuestas",
+      "archivo": "servicio/logica.py",
+      "prueba": "tests/parciales/test_respuestas.py",
+      "descripcion": "cero unidades se confunde con cantidad desconocida (0 -> None en una respuesta 'respondida')",
+      "resultado": "DETECTADO",
+      "motivo": "2 de 17 pruebas fallan por el defecto",
+      "base": {
+        "codigo": 0,
+        "pruebas": 17,
+        "fallidas": 0,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": []
+      },
+      "mutado": {
+        "codigo": 1,
+        "pruebas": 17,
+        "fallidas": 2,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": [
+          "failure: test_cantidad_cero_frente_a_cantidad_desconocida: AssertionError: assert ('respondida', None) == ('respondida', 0)",
+          "failure: test_contrato_resultado[DEMO-002]: pydantic_core._pydantic_core.ValidationError: 1 validation error for ContratoResultadoConsulta"
+        ]
+      },
+      "original_sin_cambios": true,
+      "sha256_original": "7afa3f65fb5edaaf21018adaa6cc5bbff8b75f060dd0e27207391c5f64047342"
+    },
+    {
+      "id": "D-RES-2",
+      "componente": "respuestas",
+      "archivo": "servicio/logica.py",
+      "prueba": "tests/parciales/test_respuestas.py",
+      "descripcion": "segundo defecto: la cantidad entera se entrega como texto (el esquema público en modo laxo la convertiría)",
+      "resultado": "DETECTADO",
+      "motivo": "6 de 17 pruebas fallan por el defecto",
+      "base": {
+        "codigo": 0,
+        "pruebas": 17,
+        "fallidas": 0,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": []
+      },
+      "mutado": {
+        "codigo": 1,
+        "pruebas": 17,
+        "fallidas": 6,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": [
+          "failure: test_producto_existente_con_cantidad: AssertionError: assert ('respondida'...aaaaaaaaaaaa') == ('respondida'...aaaaaaaaaaaa')",
+          "failure: test_cantidad_cero_frente_a_cantidad_desconocida: AssertionError: assert ('respondida', '0') == ('respondida', 0)",
+          "failure: test_fuente_declarada_viene_del_repositorio: AssertionError: assert ('7', 'fuente_doble') == (7, 'fuente_doble')",
+          "failure: test_contrato_resultado[DEMO-001]: pydantic_core._pydantic_core.ValidationError: 1 validation error for ContratoResultadoConsulta",
+          "failure: test_contrato_resultado[DEMO-002]: pydantic_core._pydantic_core.ValidationError: 1 validation error for ContratoResultadoConsulta",
+          "failure: test_contrato_resultado[DEMO-015]: pydantic_core._pydantic_core.ValidationError: 1 validation error for ContratoResultadoConsulta"
+        ]
+      },
+      "original_sin_cambios": true,
+      "sha256_original": "7afa3f65fb5edaaf21018adaa6cc5bbff8b75f060dd0e27207391c5f64047342"
+    },
+    {
+      "id": "D-CFG-1",
+      "componente": "configuracion",
+      "archivo": "servicio/config.py",
+      "prueba": "tests/parciales/test_configuracion.py",
+      "descripcion": "cambia el entorno por defecto cuando ENTORNO no está definido",
+      "resultado": "DETECTADO",
+      "motivo": "3 de 17 pruebas fallan por el defecto",
+      "base": {
+        "codigo": 0,
+        "pruebas": 17,
+        "fallidas": 0,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": []
+      },
+      "mutado": {
+        "codigo": 1,
+        "pruebas": 17,
+        "fallidas": 3,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": [
+          "failure: test_entorno_por_defecto: AssertionError: assert 'produccion' == 'desarrollo'",
+          "failure: test_entorno_configurado[-desarrollo]: AssertionError: assert 'produccion' == 'desarrollo'",
+          "failure: test_entorno_configurado[   -desarrollo]: AssertionError: assert 'produccion' == 'desarrollo'"
+        ]
+      },
+      "original_sin_cambios": true,
+      "sha256_original": "89aab9cdcd6943dd8d205a21ce5632d5e90b94173cf8b51ec409a53917e121fa"
+    },
+    {
+      "id": "D-ESQ-1",
+      "componente": "esquemas",
+      "archivo": "servicio/esquemas.py",
+      "prueba": "tests/parciales/test_esquemas.py",
+      "descripcion": "se renombra el campo público cantidad a existencias en RespuestaConsulta",
+      "resultado": "DETECTADO",
+      "motivo": "1 de 12 pruebas fallan por el defecto",
+      "base": {
+        "codigo": 0,
+        "pruebas": 12,
+        "fallidas": 0,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": []
+      },
+      "mutado": {
+        "codigo": 1,
+        "pruebas": 12,
+        "fallidas": 1,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": [
+          "failure: test_contrato_esquemas: AssertionError: assert {'estado', 'e...', 'trace_id'} == {'cantidad', ...', 'trace_id'}"
+        ]
+      },
+      "original_sin_cambios": true,
+      "sha256_original": "32a89b1a3afa42212d552a52f0248e7cd76133cf395c5bd4d2bf29b785877678"
+    },
+    {
+      "id": "D-ERR-1",
+      "componente": "errores",
+      "archivo": "servicio/errores.py",
+      "prueba": "tests/parciales/test_errores.py",
+      "descripcion": "un nombre de campo enviado por el cliente se refleja en la respuesta de error (fuga de entrada)",
+      "resultado": "DETECTADO",
+      "motivo": "1 de 19 pruebas fallan por el defecto",
+      "base": {
+        "codigo": 0,
+        "pruebas": 19,
+        "fallidas": 0,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": []
+      },
+      "mutado": {
+        "codigo": 1,
+        "pruebas": 19,
+        "fallidas": 1,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": [
+          "failure: test_campos_sin_duplicados_y_campo_desconocido_no_se_refleja: AssertionError: assert 'dato-sensible-b39' == 'cuerpo'"
+        ]
+      },
+      "original_sin_cambios": true,
+      "sha256_original": "00a64a026a7a65cbb41e2cd5d742da126f0dd3f94524034f7ab02d11fe7c515c"
+    },
+    {
+      "id": "D-HTTP-1",
+      "componente": "adaptador_http",
+      "archivo": "servicio/main.py",
+      "prueba": "tests/parciales/test_adaptador_http.py",
+      "descripcion": "la ruta devuelve un dict sin validar en lugar de RespuestaConsulta (FastAPI lo serializaría igual)",
+      "resultado": "DETECTADO",
+      "motivo": "6 de 9 pruebas fallan por el defecto",
+      "base": {
+        "codigo": 0,
+        "pruebas": 9,
+        "fallidas": 0,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": []
+      },
+      "mutado": {
+        "codigo": 1,
+        "pruebas": 9,
+        "fallidas": 6,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": [
+          "failure: test_consultar_convierte_resultado: AssertionError: assert False",
+          "failure: test_dependencia_sustituible: AttributeError: 'dict' object has no attribute 'fuente'",
+          "failure: test_contrato_adaptador_http[DEMO-001-respondida]: AssertionError: assert <class 'dict'> is RespuestaConsulta",
+          "failure: test_contrato_adaptador_http[DEMO-002-respondida]: AssertionError: assert <class 'dict'> is RespuestaConsulta",
+          "failure: test_contrato_adaptador_http[DEMO-999-abstencion]: AssertionError: assert <class 'dict'> is RespuestaConsulta",
+          "failure: test_contrato_adaptador_http[\\xbfTienen repuestos?-abstencion]: AssertionError: assert <class 'dict'> is RespuestaConsulta"
+        ]
+      },
+      "original_sin_cambios": true,
+      "sha256_original": "8675b8f89ae89dc804e31dd8d750b90cbc3d650bc3d7178bb010dd83828b16b2"
+    },
+    {
+      "id": "D-INT-1",
+      "componente": "adaptador_interfaz",
+      "archivo": "interfaz/interfaz_web/main.py",
+      "prueba": "tests/parciales/test_adaptador_interfaz.py",
+      "descripcion": "la interfaz apunta por defecto a localhost, que dentro de su contenedor no es la API",
+      "resultado": "DETECTADO",
+      "motivo": "2 de 24 pruebas fallan por el defecto",
+      "base": {
+        "codigo": 0,
+        "pruebas": 24,
+        "fallidas": 0,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": []
+      },
+      "mutado": {
+        "codigo": 1,
+        "pruebas": 24,
+        "fallidas": 2,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": [
+          "failure: test_api_url_por_defecto_y_configurada: AssertionError: assert 'http://localhost:8000' == 'http://api:8000'",
+          "failure: test_reenvio_exitoso: AssertionError: assert ('http://loca...ulta', 'POST') == ('http://api:...ulta', 'POST')"
+        ]
+      },
+      "original_sin_cambios": true,
+      "sha256_original": "0fd19e493608b6813138a3cd9f70112b45c641860d6b231e2c21b490aa60cf6b"
+    },
+    {
+      "id": "D-CON-1",
+      "componente": "contratos",
+      "archivo": "servicio/contratos.py",
+      "prueba": "tests/parciales/test_contratos.py",
+      "descripcion": "el contrato de identificación deja de exigir producto cuando el tipo es 'producto'",
+      "resultado": "DETECTADO",
+      "motivo": "1 de 6 pruebas fallan por el defecto",
+      "base": {
+        "codigo": 0,
+        "pruebas": 6,
+        "fallidas": 0,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": []
+      },
+      "mutado": {
+        "codigo": 1,
+        "pruebas": 6,
+        "fallidas": 1,
+        "errores": 0,
+        "omitidas": 0,
+        "detalle_fallos": [
+          "failure: test_identificacion_invariantes_y_colecciones: AssertionError: Identificacion(tipo='producto', producto=None, sku_buscado=None, candidatos=())"
+        ]
+      },
+      "original_sin_cambios": true,
+      "sha256_original": "231ebf5fe172b6f845a007aabe0e092312000715d79f1c52b0cc23e849e294d7"
+    }
+  ]
+}

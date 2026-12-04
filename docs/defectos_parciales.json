@@ -1,0 +1,101 @@
+[
+  {
+    "id": "D-INV-1",
+    "componente": "inventario",
+    "archivo": "servicio/logica.py",
+    "original": "        return tuple(self._por_sku.values())",
+    "reemplazo": "        return list(self._por_sku.values())",
+    "prueba": "tests/parciales/test_inventario.py",
+    "descripcion": "listar() devuelve una lista mutable en lugar de una tupla (contrato de colección; invisible por HTTP)"
+  },
+  {
+    "id": "D-INV-2",
+    "componente": "inventario",
+    "archivo": "servicio/logica.py",
+    "original": "        return self._por_sku.get(sku.strip().upper())",
+    "reemplazo": "        return self._por_sku.get(sku.strip())",
+    "prueba": "tests/parciales/test_inventario.py",
+    "descripcion": "segundo defecto: obtener() deja de normalizar mayúsculas y un SKU en minúsculas parece inexistente"
+  },
+  {
+    "id": "D-BUS-1",
+    "componente": "busqueda",
+    "archivo": "servicio/logica.py",
+    "original": "            return Identificacion(\"sku_inexistente\", sku_buscado=skus[0])",
+    "reemplazo": "            return Identificacion(\"sku_inexistente\")",
+    "prueba": "tests/parciales/test_busqueda.py",
+    "descripcion": "se elimina la propiedad obligatoria sku_buscado de una identificación sku_inexistente"
+  },
+  {
+    "id": "D-RES-1",
+    "componente": "respuestas",
+    "archivo": "servicio/logica.py",
+    "original": "ProductoRef(p.sku, p.nombre), p.existencias, fuente)",
+    "reemplazo": "ProductoRef(p.sku, p.nombre), p.existencias or None, fuente)",
+    "prueba": "tests/parciales/test_respuestas.py",
+    "descripcion": "cero unidades se confunde con cantidad desconocida (0 -> None en una respuesta 'respondida')"
+  },
+  {
+    "id": "D-RES-2",
+    "componente": "respuestas",
+    "archivo": "servicio/logica.py",
+    "original": "ProductoRef(p.sku, p.nombre), p.existencias, fuente)",
+    "reemplazo": "ProductoRef(p.sku, p.nombre), str(p.existencias), fuente)",
+    "prueba": "tests/parciales/test_respuestas.py",
+    "descripcion": "segundo defecto: la cantidad entera se entrega como texto (el esquema público en modo laxo la convertiría)"
+  },
+  {
+    "id": "D-CFG-1",
+    "componente": "configuracion",
+    "archivo": "servicio/config.py",
+    "original": "ENTORNO_POR_DEFECTO = \"desarrollo\"",
+    "reemplazo": "ENTORNO_POR_DEFECTO = \"produccion\"",
+    "prueba": "tests/parciales/test_configuracion.py",
+    "descripcion": "cambia el entorno por defecto cuando ENTORNO no está definido"
+  },
+  {
+    "id": "D-ESQ-1",
+    "componente": "esquemas",
+    "archivo": "servicio/esquemas.py",
+    "original": "    cantidad: int | None = Field(",
+    "reemplazo": "    existencias: int | None = Field(",
+    "prueba": "tests/parciales/test_esquemas.py",
+    "descripcion": "se renombra el campo público cantidad a existencias en RespuestaConsulta"
+  },
+  {
+    "id": "D-ERR-1",
+    "componente": "errores",
+    "archivo": "servicio/errores.py",
+    "original": "        nombre = campo if campo in (\"pregunta\", \"sku\", \"cuerpo\") else \"cuerpo\"",
+    "reemplazo": "        nombre = campo",
+    "prueba": "tests/parciales/test_errores.py",
+    "descripcion": "un nombre de campo enviado por el cliente se refleja en la respuesta de error (fuga de entrada)"
+  },
+  {
+    "id": "D-HTTP-1",
+    "componente": "adaptador_http",
+    "archivo": "servicio/main.py",
+    "original": "    return RespuestaConsulta.model_validate(asdict(resultado))",
+    "reemplazo": "    return asdict(resultado)",
+    "prueba": "tests/parciales/test_adaptador_http.py",
+    "descripcion": "la ruta devuelve un dict sin validar en lugar de RespuestaConsulta (FastAPI lo serializaría igual)"
+  },
+  {
+    "id": "D-INT-1",
+    "componente": "adaptador_interfaz",
+    "archivo": "interfaz/interfaz_web/main.py",
+    "original": "API_URL_POR_DEFECTO = \"http://api:8000\"",
+    "reemplazo": "API_URL_POR_DEFECTO = \"http://localhost:8000\"",
+    "prueba": "tests/parciales/test_adaptador_interfaz.py",
+    "descripcion": "la interfaz apunta por defecto a localhost, que dentro de su contenedor no es la API"
+  },
+  {
+    "id": "D-CON-1",
+    "componente": "contratos",
+    "archivo": "servicio/contratos.py",
+    "original": "            if self.producto is None:",
+    "reemplazo": "            if False:",
+    "prueba": "tests/parciales/test_contratos.py",
+    "descripcion": "el contrato de identificación deja de exigir producto cuando el tipo es 'producto'"
+  }
+]

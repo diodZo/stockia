@@ -554,6 +554,29 @@ navegador ──127.0.0.1:8080──▶ interfaz (FastAPI, UID 10001)
 - **Dependencias transitivas sin fijar** (heredado del Bloque 37): por ejemplo, la imagen incluye `opentelemetry-api` como dependencia transitiva de FastAPI.
 - **Reproducibilidad** probada solo en Windows 11 con Docker Desktop (`linux/amd64`). La verificación en otro equipo es justamente VC-1 a VC-6, todavía PENDIENTE.
 
+## Bloque 39 — Pruebas parciales
+
+Cada componente real de StockIA (inventario, búsqueda, respuestas, configuración, esquemas, errores, adaptador HTTP, adaptador de la interfaz y contratos internos) tiene pruebas propias de comportamiento, caso límite y contrato (`test_contrato...`). Plan, contratos, defectos y resultados: [docs/pruebas_parciales.md](docs/pruebas_parciales.md).
+
+Se ejecutan **sin Docker, sin credenciales y sin conexión**: `tests/parciales/conftest.py` borra con `monkeypatch` las variables de StockIA antes de cada prueba y bloquea red y procesos externos.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/parciales -q      # pruebas parciales, de pares y de cadena (< 1 s)
+.\.venv\Scripts\python.exe verificar_parciales.py            # PAR-1 a PAR-5 (repite los 11 defectos intencionales)
+.\.venv\Scripts\python.exe verificar_defectos.py --catalogo  # mutaciones en copias temporales; el original no cambia
+.\.venv\Scripts\python.exe diagnostico.py --todos            # primer componente que incumple su contrato
+```
+
+| Tipo | Qué comprueba | Dónde | Requiere |
+|---|---|---|---|
+| Parciales | Un componente aislado, con dobles para sus dependencias | `tests/parciales/test_<componente>.py` | Nada (ni red, ni Docker, ni claves) |
+| Pares | El contrato entre dos componentes reales consecutivos | `tests/parciales/test_pares.py` | Nada |
+| Cadena | El flujo completo en proceso, validando cada eslabón | `tests/parciales/test_cadena.py` | Nada |
+| HTTP | Rutas, códigos y contratos HTTP con `TestClient` o con Uvicorn | `tests/test_casos_http.py`, `tests/test_servicio.py`, `cliente_externo.py` | `requirements-dev.txt`; Uvicorn para `cliente_externo.py` |
+| Docker | Imágenes, composición y escenarios reales | `verificar_imagen.py`, `verificar_stack.py`, `verificar_escenarios.py`, pruebas con `STOCKIA_DOCKER_TESTS=1` | Docker Desktop en marcha |
+
+`servicio/contratos.py` añade contratos Pydantic 2 estrictos para las interfaces internas; no cambia el esquema HTTP público. Dos defectos del catálogo (una ruta que devuelve `dict` y un inventario que devuelve `list`) pasan inadvertidos para las 90 pruebas HTTP, pero las pruebas parciales los detectan.
+
 ## Pendientes
 
 ### Funcionalidades pendientes
