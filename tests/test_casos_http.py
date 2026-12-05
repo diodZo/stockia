@@ -43,7 +43,8 @@ except ModuleNotFoundError:  # pragma: no cover - sin pytest/FastAPI este módul
 if pytest is not None:
     CAMPOS = {"estado", "trace_id", "respuesta", "producto", "cantidad", "fuente"}
     CAMPOS_ERROR = {"codigo", "mensaje", "campos"}
-    CODIGOS = {404: "no_encontrado", 405: "metodo_no_permitido", 422: "entrada_invalida", 500: "error_interno"}
+    CODIGOS = {404: "no_encontrado", 405: "metodo_no_permitido", 422: "entrada_invalida", 500: "error_interno",
+               503: "servicio_no_disponible"}  # 503: Bloque 41, motor no disponible sin respaldo
     SECRETO = "clave-ficticia-de-prueba-sk-000"  # valor sintético, nunca una clave real
     MARCA = "valor-sintetico-privado"
 
@@ -240,14 +241,16 @@ if pytest is not None:
     def test_openapi_documenta_solo_errores_reales(cliente):
         esquema = cliente.get("/openapi.json").json()
         rutas = esquema["paths"]
-        assert set(rutas["/salud"]["get"]["responses"]) == {"200"}
-        assert set(rutas["/consulta"]["post"]["responses"]) == {"200", "422", "500"}
-        assert set(rutas["/productos/{sku}"]["get"]["responses"]) == {"200", "404", "422", "500"}
+        # Bloque 41: 503 documentado en las tres rutas (motor solicitado no disponible, sin respaldo).
+        assert set(rutas["/salud"]["get"]["responses"]) == {"200", "503"}
+        assert set(rutas["/consulta"]["post"]["responses"]) == {"200", "422", "500", "503"}
+        assert set(rutas["/productos/{sku}"]["get"]["responses"]) == {"200", "404", "422", "500", "503"}
+        assert _ref(rutas["/salud"]["get"]["responses"]["503"]) == "ErrorSalud"
         consulta = rutas["/consulta"]["post"]["responses"]
         assert _ref(consulta["200"]) == "RespuestaConsulta"
-        assert _ref(consulta["422"]) == _ref(consulta["500"]) == "ErrorConsulta"
+        assert _ref(consulta["422"]) == _ref(consulta["500"]) == _ref(consulta["503"]) == "ErrorConsulta"
         producto = rutas["/productos/{sku}"]["get"]["responses"]
-        assert {_ref(producto[c]) for c in ("404", "422", "500")} == {"RespuestaError"}
+        assert {_ref(producto[c]) for c in ("404", "422", "500", "503")} == {"RespuestaError"}
         assert "HTTPValidationError" not in esquema["components"]["schemas"]
 
     def test_openapi_esquemas_de_error_reconocibles(cliente):

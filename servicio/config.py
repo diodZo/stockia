@@ -26,6 +26,19 @@ ENTORNOS_CONOCIDOS = ("desarrollo", "pruebas", "demo", "produccion")
 ESTADO_CONFIGURADO = "configurado"
 ESTADO_SIN_CLAVE = "sin clave"
 
+# Bloque 41: selección explícita del motor de interpretación.
+#   MODELO=simulado (por defecto) | real            -> modo solicitado
+#   PERMITIR_RESPALDO=0 (por defecto) | 1            -> autoriza el respaldo si el real no está disponible
+# Un valor no reconocido NO se corrige en silencio: se informa como "invalido" y el servicio se declara
+# no disponible (503). Tener GEMINI_API_KEY NO convierte el modo en "real" ni hace disponible el motor real.
+VARIABLE_MODELO = "MODELO"
+VARIABLE_PERMITIR_RESPALDO = "PERMITIR_RESPALDO"
+MODO_SIMULADO = "simulado"
+MODO_REAL = "real"
+MODO_INVALIDO = "invalido"
+MODOS_ADMITIDOS = (MODO_SIMULADO, MODO_REAL)
+RESPALDO_SI, RESPALDO_NO = "1", "0"
+
 
 class ConfiguracionIncompleta(RuntimeError):
     """Falta una variable obligatoria para la operación solicitada. El mensaje nunca incluye valores."""
@@ -47,6 +60,24 @@ def modelo_configurado() -> bool:
 def estado_modelo() -> str:
     """Texto no sensible para /salud: 'configurado' o 'sin clave'."""
     return ESTADO_CONFIGURADO if modelo_configurado() else ESTADO_SIN_CLAVE
+
+
+def modo_solicitado() -> str:
+    """'simulado' (por defecto o vacío), 'real', o 'invalido' si el valor no se reconoce (nunca se refleja)."""
+    valor = os.environ.get(VARIABLE_MODELO, "").strip().lower()
+    if not valor:
+        return MODO_SIMULADO
+    return valor if valor in MODOS_ADMITIDOS else MODO_INVALIDO
+
+
+def permiso_respaldo() -> bool | None:
+    """True con PERMITIR_RESPALDO=1; False con 0 o sin definir; None si el valor no se reconoce."""
+    valor = os.environ.get(VARIABLE_PERMITIR_RESPALDO, "").strip()
+    if valor in ("", RESPALDO_NO):
+        return False
+    if valor == RESPALDO_SI:
+        return True
+    return None
 
 
 def clave_modelo() -> str:

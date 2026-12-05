@@ -16,24 +16,27 @@ from typing import Annotated
 from fastapi import Body, Depends, FastAPI, Path, Request
 from fastapi.responses import JSONResponse
 
-from servicio import VERSION, config
+from servicio import VERSION, config, respaldo
 from servicio.errores import (
     MENSAJE_SKU_NO_ENCONTRADO,
     RESPUESTA_CONSULTA_ERROR_INTERNO,
     ErrorAPI,
+    mensaje_no_disponible,
     registrar_manejadores,
     respuesta_error_consulta,
 )
 from servicio.esquemas import (
     PATRON_SKU_DEMO,
     ErrorConsulta,
+    ErrorSalud,
+    EstadoMotorSalud,
     PeticionConsulta,
     ProductoDetalle,
     RespuestaConsulta,
     RespuestaError,
     RespuestaSalud,
 )
-from servicio.logica import ServicioConsulta, crear_servicio_demo, nuevo_trace_id
+from servicio.logica import ServicioConsulta, nuevo_trace_id
 
 logger = logging.getLogger("stockia.http")
 
@@ -52,6 +55,11 @@ el servicio se abstiene (`estado = "abstencion"`, `cantidad = null`).
 (`entrada_invalida` 422, `no_encontrado` 404, `metodo_no_permitido` 405, `error_interno` 500),
 `mensaje` y, en los 422, `campos`. Nunca repiten el valor recibido ni el detalle interno.
 En `POST /consulta` los errores conservan además los 6 campos del contrato de la ficha (`ErrorConsulta`).
+
+**Motor de interpretación (Bloque 41).** `MODELO=simulado` (por defecto) usa las reglas DEMO. `MODELO=real` pide
+el modelo real, que **no está integrado**: sin `PERMITIR_RESPALDO=1` todas las rutas de negocio y `/salud`
+responden **503** (`servicio_no_disponible`); con `PERMITIR_RESPALDO=1` atiende el **respaldo** (las mismas reglas
+DEMO, declaradas como `respaldo` en `/salud` y en la cabecera `X-StockIA-Motor`). Ningún modo llama a Gemini.
 """
 
 TAG_CONSULTAS = "Consultas"
@@ -73,18 +81,31 @@ app = FastAPI(
     ],
 )
 
-_SERVICIO = crear_servicio_demo()
-
-
 def obtener_servicio() -> ServicioConsulta:
-    """Dependencia sustituible: un conector futuro (H2/H3) se inyecta aquí sin cambiar las rutas."""
-    return _SERVICIO
+    """Dependencia sustituible: un conector futuro (H2/H3) se inyecta aquí sin cambiar las rutas.
+
+    Bloque 41: el motor se elige en CADA petición según MODELO y PERMITIR_RESPALDO (lectura diferida).
+    Si el motor solicitado no está disponible y el respaldo no está permitido, la ruta responde 503:
+    nunca se sustituye en silencio.
+    """
+    try:
+        return respaldo.crear_servicio()
+    except respaldo.MotorNoDisponible as exc:
+        raise ErrorAPI("servicio_no_disponible", mensaje_no_disponible(exc.motivo)) from None
+
+
+def estado_motor_publico(estado: respaldo.EstadoMotor) -> EstadoMotorSalud:
+    return EstadoMotorSalud(solicitado=estado.solicitado, activo=estado.activo,
+                            respaldo_permitido=estado.respaldo_permitido, respaldo_en_uso=estado.respaldo_en_uso,
+                            integracion_disponible=estado.integracion_disponible)
 
 
 @app.middleware("http")
 async def cabecera_modo(request: Request, call_next):
     respuesta = await call_next(request)
     respuesta.headers["X-StockIA-Modo"] = "DEMO"
+    # Bloque 41: el motor que atendió (simulado | respaldo | ninguno), visible en toda respuesta.
+    respuesta.headers["X-StockIA-Motor"] = respaldo.estado_motor().activo
     return respuesta
 
 
@@ -130,14 +151,26 @@ EJEMPLOS_CONSULTA = {
     description=(
         "Comprobación técnica auxiliar. Responde sin Gemini, sin claves y sin credenciales. Informa el entorno "
         "y si GEMINI_API_KEY está definida ('configurado') o no ('sin clave'), nunca su valor. 'configurado' no "
-        "valida la clave ni comprueba la conexión con Gemini."
+        "valida la clave ni comprueba la conexión con Gemini. Bloque 41: `motor` declara el modo solicitado y el "
+        "activo; con respaldo autorizado `motor.activo` es 'respaldo'. Si el motor solicitado no está disponible "
+        "y el respaldo no está permitido responde 503 (el healthcheck de Docker marca el contenedor 'unhealthy')."
     ),
-    responses={200: {"description": "El servicio está disponible (JSON)."}},
+    responses={
+        200: {"description": "El servicio está disponible (JSON): motor 'simulado' o 'respaldo'."},
+        503: {"model": ErrorSalud,
+              "description": "Motor solicitado no disponible y respaldo no permitido: codigo 'servicio_no_disponible'."},
+    },
 )
-def salud() -> RespuestaSalud:
+def salud() -> RespuestaSalud | JSONResponse:
     # Lectura diferida: el entorno se consulta en cada petición, no al importar el módulo.
+    estado = respaldo.estado_motor()
+    motor = estado_motor_publico(estado)
+    if not estado.operativo:
+        cuerpo = ErrorSalud(codigo="servicio_no_disponible", mensaje=mensaje_no_disponible(estado.motivo or ""),
+                            motor=motor)
+        return JSONResponse(status_code=503, content=cuerpo.model_dump(exclude_none=True))
     return RespuestaSalud(estado="ok", servicio="StockIA", version=VERSION, modo="DEMO",
-                          entorno=config.entorno(), modelo=config.estado_modelo())
+                          entorno=config.entorno(), modelo=config.estado_modelo(), motor=motor)
 
 
 @app.post(
@@ -157,6 +190,9 @@ def salud() -> RespuestaSalud:
                               "'error_validacion' y cantidad null (JSON).")},
         500: {"model": ErrorConsulta,
               "description": "Error inesperado: codigo y estado 'error_interno', cantidad null (JSON)."},
+        503: {"model": ErrorConsulta,
+              "description": ("Motor solicitado no disponible y respaldo no permitido: codigo 'servicio_no_disponible', "
+                              "estado 'no_disponible', cantidad null (JSON).")},
     },
 )
 def consultar(
@@ -190,6 +226,8 @@ def consultar(
         422: {"model": RespuestaError,
               "description": "SKU mal formado (no cumple DEMO-NNN): codigo 'entrada_invalida' con `campos`."},
         500: {"model": RespuestaError, "description": "Error inesperado: codigo 'error_interno', sin detalle interno."},
+        503: {"model": RespuestaError,
+              "description": "Motor solicitado no disponible y respaldo no permitido: codigo 'servicio_no_disponible'."},
     },
 )
 def obtener_producto(

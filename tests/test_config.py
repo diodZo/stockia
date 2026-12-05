@@ -140,7 +140,8 @@ class TestSalud(unittest.TestCase):
 
     def test_openapi_salud_no_expone_campo_de_clave(self):
         props = self.cliente.get("/openapi.json").json()["components"]["schemas"]["RespuestaSalud"]["properties"]
-        self.assertEqual(set(props), {"estado", "servicio", "version", "modo", "entorno", "modelo"})
+        # Bloque 41 añade "motor" (modo solicitado/activo); ningún campo transporta la clave.
+        self.assertEqual(set(props), {"estado", "servicio", "version", "modo", "entorno", "modelo", "motor"})
         self.assertEqual(set(props["modelo"]["enum"]), {"configurado", "sin clave"})
 
 

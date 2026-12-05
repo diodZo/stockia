@@ -22,7 +22,8 @@ for ruta in (RAIZ, RAIZ / "interfaz"):
     if str(ruta) not in sys.path:
         sys.path.insert(0, str(ruta))
 
-VARIABLES_CONTROLADAS = ("GEMINI_API_KEY", "GOOGLE_API_KEY", "ENTORNO", "API_URL")
+VARIABLES_CONTROLADAS = ("GEMINI_API_KEY", "GOOGLE_API_KEY", "ENTORNO", "API_URL",
+                         "MODELO", "PERMITIR_RESPALDO")  # Bloque 41: selección del motor
 
 
 def _bloqueado(*args, **kwargs):

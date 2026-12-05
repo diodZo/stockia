@@ -67,6 +67,8 @@ Docker Compose lee automáticamente el archivo `.env` de la carpeta del proyecto
 |---|---|---|---|
 | `GEMINI_API_KEY` | No | vacía | Secreto opcional para una futura integración con Gemini (hito H3). **Déjala vacía.** |
 | `ENTORNO` | No | `desarrollo` | Nombre del entorno que informa `/salud`: `desarrollo`, `pruebas`, `demo` o `produccion` (otro valor se muestra como `desconocido`). No es sensible. |
+| `MODELO` | No | `simulado` | Motor de interpretación solicitado (Bloque 41): `simulado` (reglas DEMO) o `real`. El modelo real **no está integrado**: `real` sin respaldo deja la API en 503. Otro valor también da 503. No es sensible. |
+| `PERMITIR_RESPALDO` | No | `0` | `1` autoriza el respaldo declarado (reglas DEMO marcadas como `respaldo` en `/salud`) cuando `MODELO=real` no está disponible. `0`: nunca se sustituye. No es sensible. |
 
 **5. Por qué la clave de Gemini puede quedar vacía.** En este bloque StockIA no llama a Gemini: interpreta las preguntas con reglas deterministas y lee las cantidades de un inventario ficticio en memoria. Con la clave vacía, `GET /salud` informa `"modelo": "sin clave"`. Si se escribe un valor, informa `"modelo": "configurado"`, lo que **solo significa que la variable existe**: no se valida la clave ni se comprueba la conexión con Gemini. Para probar no uses nunca una clave real.
 
@@ -588,6 +590,28 @@ Se ejecutan **sin Docker, sin credenciales y sin conexión**: `tests/parciales/c
 ```
 
 Línea base 16 de 19; tras cuatro iteraciones de una sola palanca (tres conservadas, una descartada por sobreajuste), 19 de 19. Cambios conservados: la interfaz deja que la API valide longitud y tipo (422 de CA-03 en lugar de 400 propio) y la búsqueda identifica un producto cuando es la única coincidencia y cubre toda la pregunta ("¿Cuántas bujías hay?" → DEMO-004). Detalle y evidencias: [docs/bitacora_ajustes.md](docs/bitacora_ajustes.md) e [docs/informe_bloque_40.md](docs/informe_bloque_40.md).
+
+## Bloque 41 — Registro de evidencia y componentes de respaldo
+
+**Motor de interpretación.** Dos variables no sensibles (en `.env.example` y `compose.yaml`, lectura diferida):
+
+| `MODELO` | `PERMITIR_RESPALDO` | Motor activo | `/salud` | Contenedor `api` |
+|---|---|---|---|---|
+| `simulado` (por defecto) | cualquiera | `simulado` (reglas DEMO) | 200 | `healthy` |
+| `real` | `0` (por defecto) | `ninguno` | **503** `servicio_no_disponible`; también `/consulta` y `/productos` | `unhealthy` (la interfaz no arranca) |
+| `real` | `1` | `respaldo` (reglas DEMO declaradas como respaldo) | 200 con `motor.activo = "respaldo"` | `healthy` |
+| otro valor | — | `ninguno` | **503** (configuración inválida) | `unhealthy` |
+
+El modelo real **no está integrado**: ningún modo llama a Gemini, y tener `GEMINI_API_KEY` no lo hace disponible. Cada respuesta de la API lleva `X-StockIA-Motor`. Para probar un modo sin tocar `.env`, fija las variables solo en la terminal (`$env:MODELO="real"; $env:PERMITIR_RESPALDO="1"; docker compose up -d --wait`) y retíralas después (`Remove-Item Env:MODELO, Env:PERMITIR_RESPALDO; docker compose up -d --wait`). Respaldo, riesgos y condiciones de retiro: [docs/respaldos.md](docs/respaldos.md).
+
+**Registro reproducible.** Con la composición en marcha:
+
+```powershell
+.\.venv\Scripts\python.exe registrar_ejecucion.py   # escribe el registro y su evidencia JSON en docs/
+.\.venv\Scripts\python.exe verificar_registro.py    # REG-1 a REG-6
+```
+
+`registrar_ejecucion.py` ejecuta los escenarios dos veces por la interfaz y pytest completo, lee el motor desde `/salud` de la API y comprueba que el código **dentro** de cada imagen coincide con el del commit. Solo reescribe la zona `<!-- AUTO:INICIO -->`…`<!-- AUTO:FIN -->`; las secciones "Qué se observó", "Qué no se probó" y "Siguiente paso" son del responsable. Con cambios de código sin confirmar el registro queda **PRELIMINAR** y no pasa REG-3: el registro definitivo se genera después de confirmar el código.
 
 ## Pendientes
 

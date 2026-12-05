@@ -84,8 +84,11 @@ class TestArranqueYSalud(BaseServicio):
             os.environ.pop("GEMINI_API_KEY", None)
             r = self.cliente.get("/salud")
         self.assertEqual(r.json(), {"estado": "ok", "servicio": "StockIA", "version": "0.2.0", "modo": "DEMO",
-                                    "entorno": "desarrollo", "modelo": "sin clave"})
+                                    "entorno": "desarrollo", "modelo": "sin clave",
+                                    # Bloque 41: motor declarado; por defecto simulado y sin respaldo.
+                                    "motor": {"solicitado": "simulado", "activo": "simulado", "respaldo_permitido": False, "respaldo_en_uso": False, "integracion_disponible": True}})
         self.assertEqual(r.headers["X-StockIA-Modo"], "DEMO")
+        self.assertEqual(r.headers["X-StockIA-Motor"], "simulado")
 
 
 class TestConsulta(BaseServicio):
@@ -231,7 +234,8 @@ class TestDocumentacion(BaseServicio):
         self.assertEqual(esquema["info"]["title"], "StockIA")
         op = esquema["paths"]["/consulta"]["post"]
         self.assertTrue(op["summary"] and op["description"] and op["tags"])
-        self.assertEqual(set(op["responses"]), {"200", "422", "500"})
+        # Bloque 41: 503 si el motor solicitado no está disponible y el respaldo no está permitido.
+        self.assertEqual(set(op["responses"]), {"200", "422", "500", "503"})
 
     # 8. Modelos con descripciones
     def test_campos_descritos(self):

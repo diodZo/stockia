@@ -45,6 +45,16 @@ MENSAJE_NO_ENCONTRADO = "El recurso solicitado no existe."
 MENSAJE_SKU_NO_ENCONTRADO = "No existe ese SKU en el inventario de demostración."
 MENSAJE_METODO_NO_PERMITIDO = "El método HTTP no está permitido en esta ruta."
 MENSAJE_ERROR_INTERNO = "Ocurrió un error inesperado."
+# Bloque 41 (HTTP 503). Textos fijos: no dependen del valor de MODELO ni de ninguna variable sensible.
+MENSAJE_NO_DISPONIBLE_REAL = (
+    "El motor de interpretación solicitado no está disponible y el respaldo no está permitido."
+)
+MENSAJE_NO_DISPONIBLE_CONFIG = (
+    "La configuración del motor de interpretación no es válida (MODELO o PERMITIR_RESPALDO)."
+)
+RESPUESTA_CONSULTA_NO_DISPONIBLE = (
+    "StockIA no puede interpretar consultas ahora: el motor solicitado no está disponible. No se informa ninguna cantidad."
+)
 # Texto del campo `respuesta` de POST /consulta en un 500 (se conserva el del Bloque 35).
 RESPUESTA_CONSULTA_ERROR_INTERNO = "Ocurrió un error interno al procesar la consulta. Reporta el trace_id."
 
@@ -65,7 +75,18 @@ ESTADO_HTTP: dict[str, int] = {
     "no_encontrado": 404,
     "metodo_no_permitido": 405,
     "error_interno": 500,
+    "servicio_no_disponible": 503,
 }
+
+ESTADO_CONSULTA: dict[str, str] = {
+    "entrada_invalida": "error_validacion",
+    "servicio_no_disponible": "no_disponible",
+}
+
+
+def mensaje_no_disponible(motivo: str) -> str:
+    """Mensaje fijo según el motivo estable de servicio.respaldo (nunca el valor recibido)."""
+    return MENSAJE_NO_DISPONIBLE_CONFIG if motivo == "configuracion_invalida" else MENSAJE_NO_DISPONIBLE_REAL
 
 
 class ErrorAPI(Exception):
@@ -133,9 +154,10 @@ def respuesta_error(codigo: CodigoError, mensaje: str, campos: list[CampoInvalid
 
 
 def respuesta_error_consulta(codigo: CodigoError, trace_id: str, respuesta: str,
-                             campos: list[CampoInvalido] | None = None) -> JSONResponse:
-    estado = "error_validacion" if codigo == "entrada_invalida" else "error_interno"
-    mensaje = MENSAJE_ENTRADA_INVALIDA if codigo == "entrada_invalida" else MENSAJE_ERROR_INTERNO
+                             campos: list[CampoInvalido] | None = None, mensaje: str | None = None) -> JSONResponse:
+    estado = ESTADO_CONSULTA.get(codigo, "error_interno")
+    mensaje = mensaje or {"entrada_invalida": MENSAJE_ENTRADA_INVALIDA,
+                          "servicio_no_disponible": MENSAJE_NO_DISPONIBLE_REAL}.get(codigo, MENSAJE_ERROR_INTERNO)
     cuerpo = ErrorConsulta(estado=estado, trace_id=trace_id, respuesta=respuesta, producto=None,
                            cantidad=None, fuente=None, codigo=codigo, mensaje=mensaje, campos=campos or None)
     contenido = cuerpo.model_dump()
@@ -168,6 +190,11 @@ async def manejar_http(request: Request, exc: StarletteHTTPException) -> JSONRes
 
 
 async def manejar_error_api(request: Request, exc: ErrorAPI) -> JSONResponse:
+    if exc.codigo == "servicio_no_disponible" and _es_consulta(request):
+        # POST /consulta conserva los 6 campos de la ficha también en el 503 (cantidad null, sin fuente).
+        trace_id = nuevo_trace_id()
+        logger.warning("consulta trace_id=%s estado=no_disponible", trace_id)
+        return respuesta_error_consulta(exc.codigo, trace_id, RESPUESTA_CONSULTA_NO_DISPONIBLE, mensaje=exc.mensaje)
     return respuesta_error(exc.codigo, exc.mensaje)
 
 

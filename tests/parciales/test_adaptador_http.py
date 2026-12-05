@@ -37,7 +37,8 @@ def consultar(pregunta, servicio=None):
 
 def test_salud_compone_configuracion(monkeypatch, clave_sintetica):
     assert main.salud().model_dump() == {"estado": "ok", "servicio": "StockIA", "version": "0.2.0", "modo": "DEMO",
-                                         "entorno": "desarrollo", "modelo": "sin clave"}
+                                         "entorno": "desarrollo", "modelo": "sin clave",
+                                         "motor": {"solicitado": "simulado", "activo": "simulado", "respaldo_permitido": False, "respaldo_en_uso": False, "integracion_disponible": True}}  # Bloque 41
     monkeypatch.setenv("GEMINI_API_KEY", clave_sintetica)
     monkeypatch.setenv("ENTORNO", "pruebas")
     s = main.salud()

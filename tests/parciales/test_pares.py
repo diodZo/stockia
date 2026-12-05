@@ -18,7 +18,7 @@ import json
 import pytest
 
 from interfaz_web import main as interfaz
-from servicio import config, errores, main
+from servicio import config, errores, main, respaldo
 from servicio.contratos import ContratoIdentificacion, ContratoProducto, ContratoResultadoConsulta
 from servicio.esquemas import ErrorConsulta, PeticionConsulta, RespuestaConsulta, RespuestaError, RespuestaSalud
 from servicio.logica import (
@@ -85,8 +85,10 @@ def test_par_configuracion_salud(monkeypatch, entorno, clave):
     if clave:
         monkeypatch.setenv("GEMINI_API_KEY", clave)
     salud = RespuestaSalud(estado="ok", servicio="StockIA", version="0.2.0", modo="DEMO",
-                           entorno=config.entorno(), modelo=config.estado_modelo())
+                           entorno=config.entorno(), modelo=config.estado_modelo(),
+                           motor=main.estado_motor_publico(respaldo.estado_motor()))
     assert salud == main.salud()
+    assert salud.motor.activo == "simulado" and not salud.motor.respaldo_en_uso  # Bloque 41
     if clave:
         assert clave.strip() == "" or clave not in salud.model_dump_json()
 

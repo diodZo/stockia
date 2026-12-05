@@ -28,8 +28,13 @@ MAX_LARGO_PREGUNTA = 500  # CA-03: una pregunta de 501 caracteres se rechaza.
 # (la lógica ya normalizaba "demo-002" a "DEMO-002" en el Bloque 35).
 PATRON_SKU_DEMO = r"^[Dd][Ee][Mm][Oo]-\d{3}$"
 
-EstadoConsulta = Literal["respondida", "abstencion", "error_validacion", "error_interno"]
-CodigoError = Literal["entrada_invalida", "no_encontrado", "metodo_no_permitido", "error_interno"]
+# Bloque 41: "no_disponible" / "servicio_no_disponible" (HTTP 503) cuando el motor solicitado no está
+# disponible y no hay respaldo autorizado. Extienden el contrato común sin añadir campos a las respuestas 200.
+EstadoConsulta = Literal["respondida", "abstencion", "error_validacion", "error_interno", "no_disponible"]
+CodigoError = Literal["entrada_invalida", "no_encontrado", "metodo_no_permitido", "error_interno",
+                      "servicio_no_disponible"]
+MotorSolicitado = Literal["simulado", "real", "invalido"]
+MotorActivo = Literal["simulado", "real", "respaldo", "ninguno"]
 
 TextoPregunta = Annotated[
     str,
@@ -68,8 +73,9 @@ class RespuestaConsulta(BaseModel):
         description=(
             "Resultado de la consulta: 'respondida' (producto identificado y cantidad leída de la fuente), "
             "'abstencion' (no hay información suficiente o el producto no existe), "
-            "'error_validacion' (la petición no cumple el esquema, HTTP 422) o "
-            "'error_interno' (fallo inesperado, HTTP 500)."
+            "'error_validacion' (la petición no cumple el esquema, HTTP 422), "
+            "'error_interno' (fallo inesperado, HTTP 500) o "
+            "'no_disponible' (el motor solicitado no está disponible y no hay respaldo autorizado, HTTP 503)."
         ),
         examples=["respondida"],
     )
@@ -123,6 +129,31 @@ class RespuestaConsulta(BaseModel):
     )
 
 
+class EstadoMotorSalud(BaseModel):
+    """Motor de interpretación en uso (Bloque 41). Información no sensible: nunca incluye la clave."""
+
+    solicitado: MotorSolicitado = Field(
+        description="Modo pedido en la variable MODELO: 'simulado' (por defecto), 'real' o 'invalido' (no reconocido).",
+        examples=["simulado"],
+    )
+    activo: MotorActivo = Field(
+        description=(
+            "Motor que atiende realmente: 'simulado' (reglas DEMO), 'respaldo' (reglas DEMO que SUSTITUYEN al modelo "
+            "real por autorización explícita), 'real' o 'ninguno' (no disponible: HTTP 503)."
+        ),
+        examples=["simulado"],
+    )
+    respaldo_permitido: bool = Field(description="PERMITIR_RESPALDO=1. Falso por defecto.", examples=[False])
+    respaldo_en_uso: bool = Field(description="Verdadero solo si el motor activo es 'respaldo'.", examples=[False])
+    integracion_disponible: bool = Field(
+        description=(
+            "Si la integración SOLICITADA está disponible. Con 'real' es falso: el cliente de Gemini no está "
+            "implementado, aunque GEMINI_API_KEY esté configurada."
+        ),
+        examples=[True],
+    )
+
+
 class RespuestaSalud(BaseModel):
     """Estado técnico del servicio. No requiere claves de IA ni credenciales."""
 
@@ -143,6 +174,11 @@ class RespuestaSalud(BaseModel):
             "que la clave sea válida ni que Gemini responda: no se valida ni se conecta en este bloque."
         ),
         examples=["sin clave"],
+    )
+    motor: EstadoMotorSalud = Field(
+        description="Motor de interpretación solicitado y activo (Bloque 41).",
+        examples=[{"solicitado": "simulado", "activo": "simulado", "respaldo_permitido": False,
+                   "respaldo_en_uso": False, "integracion_disponible": True}],
     )
 
 
@@ -179,7 +215,8 @@ class RespuestaError(BaseModel):
     codigo: CodigoError = Field(
         description=(
             "Código estable para consumidores automatizados: 'entrada_invalida' (422), "
-            "'no_encontrado' (404), 'metodo_no_permitido' (405) o 'error_interno' (500)."
+            "'no_encontrado' (404), 'metodo_no_permitido' (405), 'error_interno' (500) o "
+            "'servicio_no_disponible' (503)."
         ),
         examples=["entrada_invalida"],
     )
@@ -246,6 +283,31 @@ class ErrorConsulta(RespuestaConsulta):
                     "codigo": "error_interno",
                     "mensaje": "Ocurrió un error inesperado.",
                 },
+            ]
+        }
+    )
+
+
+class ErrorSalud(RespuestaError):
+    """GET /salud cuando el motor solicitado no está disponible y no hay respaldo autorizado (HTTP 503, Bloque 41).
+
+    Contrato común de error (codigo 'servicio_no_disponible', mensaje fijo) más el bloque `motor`, para que el
+    operador vea qué se pidió y por qué no se sustituyó. Nunca incluye valores de configuración sensibles.
+    """
+
+    motor: EstadoMotorSalud = Field(
+        description="Motor solicitado; 'activo' es 'ninguno'.",
+        examples=[{"solicitado": "real", "activo": "ninguno", "respaldo_permitido": False,
+                   "respaldo_en_uso": False, "integracion_disponible": False}],
+    )
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {"codigo": "servicio_no_disponible",
+                 "mensaje": "El motor de interpretación solicitado no está disponible y el respaldo no está permitido.",
+                 "motor": {"solicitado": "real", "activo": "ninguno", "respaldo_permitido": False,
+                           "respaldo_en_uso": False, "integracion_disponible": False}},
             ]
         }
     )

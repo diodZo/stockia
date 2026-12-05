@@ -25,6 +25,10 @@ services:
       ENTORNO: ${ENTORNO:-desarrollo}
       # Opcional. Vacío = "sin clave". Con valor, /salud dice "configurado" (no valida la clave).
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # Bloque 41: motor de interpretación. Valores seguros por defecto (simulado, sin respaldo).
+      # MODELO=real sin PERMITIR_RESPALDO=1 deja la API en 503 y el contenedor "unhealthy" (visible).
+      MODELO: ${MODELO:-simulado}
+      PERMITIR_RESPALDO: ${PERMITIR_RESPALDO:-0}
     ports:
       - "127.0.0.1:8099:8000"
     healthcheck:

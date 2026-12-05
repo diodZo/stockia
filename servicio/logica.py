@@ -190,18 +190,37 @@ def _texto_unidades(n: int) -> str:
 PEDIR_PRECISION = "Precisa el SKU, el nombre o la descripción del producto."
 
 
-class ServicioConsulta:
-    """Resuelve preguntas de inventario contra un repositorio de solo lectura."""
+class Interprete(Protocol):
+    """Lo mínimo que ServicioConsulta necesita de un motor de interpretación (Bloque 41)."""
 
-    def __init__(self, repositorio: RepositorioInventario):
+    def identificar(self, pregunta: str, repositorio: RepositorioInventario) -> Identificacion: ...
+
+
+class _ReglasDemo:
+    """Intérprete por defecto: las reglas deterministas de este módulo."""
+
+    @staticmethod
+    def identificar(pregunta: str, repositorio: RepositorioInventario) -> Identificacion:
+        return identificar(pregunta, repositorio)
+
+
+class ServicioConsulta:
+    """Resuelve preguntas de inventario contra un repositorio de solo lectura.
+
+    Bloque 41: el intérprete es inyectable (servicio.respaldo elige cuál). Sin argumento se usan las
+    reglas DEMO de siempre, así que el comportamiento heredado no cambia.
+    """
+
+    def __init__(self, repositorio: RepositorioInventario, interprete: Interprete | None = None):
         self.repositorio = repositorio
+        self.interprete = interprete or _ReglasDemo()
 
     def obtener_producto(self, sku: str) -> Producto | None:
         return self.repositorio.obtener(sku)
 
     def consultar(self, pregunta: str, trace_id: str | None = None) -> ResultadoConsulta:
         trace_id = trace_id or nuevo_trace_id()
-        ident = identificar(pregunta, self.repositorio)
+        ident = self.interprete.identificar(pregunta, self.repositorio)
         if ident.tipo == "producto" and ident.producto is not None:
             resultado = self._respondida(ident.producto, trace_id)
         else:

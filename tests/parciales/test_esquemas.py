@@ -63,14 +63,15 @@ def test_contrato_esquemas():
     assert set(RespuestaConsulta.model_fields) == CAMPOS
     esquema = RespuestaConsulta.model_json_schema()
     assert set(esquema["required"]) == CAMPOS
-    assert set(esquema["properties"]["estado"]["enum"]) == {"respondida", "abstencion", "error_validacion", "error_interno"}
+    assert set(esquema["properties"]["estado"]["enum"]) == {"respondida", "abstencion", "error_validacion", "error_interno",
+                                                            "no_disponible"}  # Bloque 41 (503)
     abstencion = RespuestaConsulta.model_validate({**RESPONDIDA, "estado": "abstencion", "producto": None,
                                                    "cantidad": None, "fuente": None})
     assert abstencion.model_dump().keys() == CAMPOS
     assert RespuestaConsulta.model_validate({**RESPONDIDA, "cantidad": 0}).cantidad == 0  # 0 es válido, no null
     assert set(ErrorConsulta.model_fields) == CAMPOS | {"codigo", "mensaje", "campos"}
     assert set(RespuestaError.model_fields) == {"codigo", "mensaje", "campos"}
-    assert set(RespuestaSalud.model_fields) == {"estado", "servicio", "version", "modo", "entorno", "modelo"}
+    assert set(RespuestaSalud.model_fields) == {"estado", "servicio", "version", "modo", "entorno", "modelo", "motor"}
     assert set(ProductoDetalle.model_fields) == {"sku", "nombre", "descripcion", "cantidad", "fuente"}
     for modelo in (RespuestaConsulta, ErrorConsulta, RespuestaError):
         for ejemplo in modelo.model_config["json_schema_extra"]["examples"]:
