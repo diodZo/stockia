@@ -613,6 +613,45 @@ El modelo real **no está integrado**: ningún modo llama a Gemini, y tener `GEM
 
 `registrar_ejecucion.py` ejecuta los escenarios dos veces por la interfaz y pytest completo, lee el motor desde `/salud` de la API y comprueba que el código **dentro** de cada imagen coincide con el del commit. Solo reescribe la zona `<!-- AUTO:INICIO -->`…`<!-- AUTO:FIN -->`; las secciones "Qué se observó", "Qué no se probó" y "Siguiente paso" son del responsable. Con cambios de código sin confirmar el registro queda **PRELIMINAR** y no pasa REG-3: el registro definitivo se genera después de confirmar el código.
 
+## Bloque 42 — Matriz de pruebas
+
+**Propósito.** [`matriz_pruebas.py`](matriz_pruebas.py) define `MATRIZ`: 12 escenarios pequeños que protegen los RF imprescindibles (RF-01 a RF-04) y criterios reales de la ficha (CA-01 a CA-13, CA-19, RNF-05), con los valores esperados fijados **antes** de ejecutar. No repite los 19 escenarios E2E: cada escenario comprueba propiedades exactas del contrato (cantidad, identidad del producto, fuente, nulos, campos del error), no solo el código HTTP. Un 200 con la cantidad de otro repuesto es FALLA.
+
+| Tipo | Significado | Escenarios |
+|---|---|---|
+| `valido` | petición bien formada con resultado definido (respondida o abstención) | MP-01, MP-02, MP-10, MP-11, MP-12 |
+| `invalido` | petición que incumple el contrato de entrada: error 422 estructurado | MP-03, MP-04, MP-08 |
+| `borde` | límite de una regla: 500/501 caracteres, SKU válido inexistente, coincidencia ambigua | MP-05, MP-06, MP-07, MP-09 |
+
+**Ejecutar** (sin Docker, Internet, Gemini ni `.env`: TestClient en proceso con `MODELO=simulado`, `PERMITIR_RESPALDO=0` y sin `GEMINI_API_KEY`, solo durante la ejecución):
+
+```powershell
+.\.venv\Scripts\python.exe ejecutar_matriz.py                 # ejecuta y muestra PASA/FALLA con motivos
+.\.venv\Scripts\python.exe ejecutar_matriz.py --escribir      # además regenera docs/matriz_pruebas.md
+.\.venv\Scripts\python.exe ejecutar_matriz.py --url http://127.0.0.1:8099   # opcional: servidor real (httpx2)
+.\.venv\Scripts\python.exe verificar_matriz.py                # MAT-1 a MAT-6
+.\.venv\Scripts\python.exe diagnostico.py --matriz MP-06      # reproduce un escenario con salida saneada
+```
+
+Un error de conexión se clasifica como **entorno** (código 2) y nunca cuenta como aprobado. Tras cambiar un escenario, regenera el registro con `--escribir`.
+
+**Huella.** 12 caracteres de SHA-256 sobre el JSON canónico de `MATRIZ` (entradas, esperados, tipos y cobertura). Identifica la *definición* del conjunto de pruebas, no su ejecución: no incluye resultados, duraciones, fechas ni hallazgos. Si la huella de [docs/matriz_pruebas.md](docs/matriz_pruebas.md) difiere de la actual, el registro está desactualizado.
+
+**MAT-1 a MAT-6** (`verificar_matriz.py`, código 0 solo si pasan los seis):
+
+| Control | Comprueba |
+|---|---|
+| MAT-1 Estructura | al menos 4 escenarios, los 3 tipos, ids únicos, campos obligatorios y peticiones bien formadas |
+| MAT-2 Esperados verificables | estado HTTP más al menos otra comprobación; una clave desconocida en `esperado` es FALLA |
+| MAT-3 Trazabilidad | cada RF/RNF/CA existe en la ficha; ningún RF deseable o fuera de alcance; cada imprescindible con cobertura planificada **y** con al menos un escenario PASA en el registro |
+| MAT-4 Registro vigente | huella y escenarios del registro iguales a la matriz, y resultados iguales a una ejecución nueva |
+| MAT-5 Fallas clasificadas | toda FALLA con hallazgo (`defecto`, `expectativa`, `limitacion`, `entorno`); defecto, expectativa o entorno abiertos impiden aprobar; una limitación exige una decisión de 20 caracteres o más y sigue visible como FALLA |
+| MAT-6 Sin 5xx | ningún escenario devuelve 5xx y el motor es `simulado`. El 503 deliberado del Bloque 41 se prueba en su suite propia, no en la matriz |
+
+**Defectos intencionales.** `ejecutar_matriz.py --defectos --guardar-defectos` aplica cada defecto en una copia temporal con `verificar_defectos.py` (el original se comprueba por hash) y ejecuta `tests/test_matriz_ejecucion.py` en la copia. Defecto A: `MAX_LARGO_PREGUNTA` de 500 a 501 (lo detecta MP-06). Defecto B: sin `strip_whitespace` (MP-08). Defecto C: cantidad 0 convertida en null (MP-02). Defecto D: fuente de la cantidad cambiada (MP-01, MP-02, MP-07, MP-10, MP-11). Un error de importación no cuenta como detección. Evidencia: [docs/evidencias_b42/defectos_matriz.json](docs/evidencias_b42/defectos_matriz.json).
+
+**Limitaciones.** Cobertura no es cumplimiento: los escenarios de RF-02 a RF-04 pasan con el inventario DEMO, pero sus hitos (H2 a H4) siguen PENDIENTES en `verificar_servicio.py`, y el registro lo muestra por separado. RF-03 se ejerce con el conector simulado en memoria, no con el SQLite descrito en la ficha. CA-10, CA-14 a CA-16 y CA-18 se comprueban con `verificar_servicio.py` y pytest, no con peticiones de la matriz; CA-17 sigue sin verificador automático. La normalización de mayúsculas o tildes no se exige porque la ficha no la promete. Las revisiones humanas de los Bloques 34 y 38 siguen pendientes.
+
 ## Pendientes
 
 ### Funcionalidades pendientes

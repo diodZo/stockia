@@ -1,0 +1,80 @@
+{
+  "generado": "2026-12-07T19:49:40-03:00",
+  "huella_matriz": "8ac8179d3cd5",
+  "prueba": "tests/test_matriz_ejecucion.py",
+  "defectos": [
+    {
+      "id": "DEF-A",
+      "descripcion": "límite de longitud 500 -> 501",
+      "archivo": "servicio/esquemas.py",
+      "espera": [
+        "MP-06"
+      ],
+      "resultado": "DETECTADO",
+      "motivo": "1 de 14 pruebas fallan por el defecto",
+      "fallan": [
+        "MP-06"
+      ],
+      "pruebas_base": 14,
+      "pruebas_mutado": 14,
+      "original_sin_cambios": true,
+      "sha256_original": "1edd1997df457323edfb4a9b24d6892956926c610c53351143fdc2533a436f2b"
+    },
+    {
+      "id": "DEF-B",
+      "descripcion": "sin recorte de espacios en la pregunta",
+      "archivo": "servicio/esquemas.py",
+      "espera": [
+        "MP-08"
+      ],
+      "resultado": "DETECTADO",
+      "motivo": "1 de 14 pruebas fallan por el defecto",
+      "fallan": [
+        "MP-08"
+      ],
+      "pruebas_base": 14,
+      "pruebas_mutado": 14,
+      "original_sin_cambios": true,
+      "sha256_original": "1edd1997df457323edfb4a9b24d6892956926c610c53351143fdc2533a436f2b"
+    },
+    {
+      "id": "DEF-C",
+      "descripcion": "cantidad 0 convertida en null",
+      "archivo": "servicio/logica.py",
+      "espera": [
+        "MP-02"
+      ],
+      "resultado": "DETECTADO",
+      "motivo": "1 de 14 pruebas fallan por el defecto",
+      "fallan": [
+        "MP-02"
+      ],
+      "pruebas_base": 14,
+      "pruebas_mutado": 14,
+      "original_sin_cambios": true,
+      "sha256_original": "a1118993795174fff04bb124795e2c7d85d61bb8399c7a760ff963fae6ac9e71"
+    },
+    {
+      "id": "DEF-D",
+      "descripcion": "fuente de la cantidad cambiada",
+      "archivo": "servicio/logica.py",
+      "espera": [
+        "MP-01",
+        "MP-02"
+      ],
+      "resultado": "DETECTADO",
+      "motivo": "5 de 14 pruebas fallan por el defecto",
+      "fallan": [
+        "MP-01",
+        "MP-02",
+        "MP-07",
+        "MP-10",
+        "MP-11"
+      ],
+      "pruebas_base": 14,
+      "pruebas_mutado": 14,
+      "original_sin_cambios": true,
+      "sha256_original": "a1118993795174fff04bb124795e2c7d85d61bb8399c7a760ff963fae6ac9e71"
+    }
+  ]
+}

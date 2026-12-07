@@ -1,0 +1,163 @@
+{
+  "huella": "8ac8179d3cd5",
+  "modo": "HTTP http://127.0.0.1:8099 (httpx2)",
+  "motor": "desconocido",
+  "resultados": [
+    {
+      "id": "MP-01",
+      "tipo": "valido",
+      "resultado": "FALLA",
+      "http": "sin conexión",
+      "duracion_ms": 0.0,
+      "motivos": [
+        "sin conexión con el servicio (ConnectError)"
+      ],
+      "clasificacion": "entorno",
+      "estado_hallazgo": "abierto",
+      "decision": "Resolver el entorno (servicio no disponible) y repetir."
+    },
+    {
+      "id": "MP-02",
+      "tipo": "valido",
+      "resultado": "FALLA",
+      "http": "sin conexión",
+      "duracion_ms": 0.0,
+      "motivos": [
+        "sin conexión con el servicio (ConnectError)"
+      ],
+      "clasificacion": "entorno",
+      "estado_hallazgo": "abierto",
+      "decision": "Resolver el entorno (servicio no disponible) y repetir."
+    },
+    {
+      "id": "MP-03",
+      "tipo": "invalido",
+      "resultado": "FALLA",
+      "http": "sin conexión",
+      "duracion_ms": 0.0,
+      "motivos": [
+        "sin conexión con el servicio (ConnectError)"
+      ],
+      "clasificacion": "entorno",
+      "estado_hallazgo": "abierto",
+      "decision": "Resolver el entorno (servicio no disponible) y repetir."
+    },
+    {
+      "id": "MP-04",
+      "tipo": "invalido",
+      "resultado": "FALLA",
+      "http": "sin conexión",
+      "duracion_ms": 0.0,
+      "motivos": [
+        "sin conexión con el servicio (ConnectError)"
+      ],
+      "clasificacion": "entorno",
+      "estado_hallazgo": "abierto",
+      "decision": "Resolver el entorno (servicio no disponible) y repetir."
+    },
+    {
+      "id": "MP-05",
+      "tipo": "borde",
+      "resultado": "FALLA",
+      "http": "sin conexión",
+      "duracion_ms": 0.0,
+      "motivos": [
+        "sin conexión con el servicio (ConnectError)"
+      ],
+      "clasificacion": "entorno",
+      "estado_hallazgo": "abierto",
+      "decision": "Resolver el entorno (servicio no disponible) y repetir."
+    },
+    {
+      "id": "MP-06",
+      "tipo": "borde",
+      "resultado": "FALLA",
+      "http": "sin conexión",
+      "duracion_ms": 0.0,
+      "motivos": [
+        "sin conexión con el servicio (ConnectError)"
+      ],
+      "clasificacion": "entorno",
+      "estado_hallazgo": "abierto",
+      "decision": "Resolver el entorno (servicio no disponible) y repetir."
+    },
+    {
+      "id": "MP-07",
+      "tipo": "borde",
+      "resultado": "FALLA",
+      "http": "sin conexión",
+      "duracion_ms": 0.0,
+      "motivos": [
+        "sin conexión con el servicio (ConnectError)"
+      ],
+      "clasificacion": "entorno",
+      "estado_hallazgo": "abierto",
+      "decision": "Resolver el entorno (servicio no disponible) y repetir."
+    },
+    {
+      "id": "MP-08",
+      "tipo": "invalido",
+      "resultado": "FALLA",
+      "http": "sin conexión",
+      "duracion_ms": 0.0,
+      "motivos": [
+        "sin conexión con el servicio (ConnectError)"
+      ],
+      "clasificacion": "entorno",
+      "estado_hallazgo": "abierto",
+      "decision": "Resolver el entorno (servicio no disponible) y repetir."
+    },
+    {
+      "id": "MP-09",
+      "tipo": "borde",
+      "resultado": "FALLA",
+      "http": "sin conexión",
+      "duracion_ms": 0.0,
+      "motivos": [
+        "sin conexión con el servicio (ConnectError)"
+      ],
+      "clasificacion": "entorno",
+      "estado_hallazgo": "abierto",
+      "decision": "Resolver el entorno (servicio no disponible) y repetir."
+    },
+    {
+      "id": "MP-10",
+      "tipo": "valido",
+      "resultado": "FALLA",
+      "http": "sin conexión",
+      "duracion_ms": 0.0,
+      "motivos": [
+        "sin conexión con el servicio (ConnectError)"
+      ],
+      "clasificacion": "entorno",
+      "estado_hallazgo": "abierto",
+      "decision": "Resolver el entorno (servicio no disponible) y repetir."
+    },
+    {
+      "id": "MP-11",
+      "tipo": "valido",
+      "resultado": "FALLA",
+      "http": "sin conexión",
+      "duracion_ms": 0.0,
+      "motivos": [
+        "sin conexión con el servicio (ConnectError)"
+      ],
+      "clasificacion": "entorno",
+      "estado_hallazgo": "abierto",
+      "decision": "Resolver el entorno (servicio no disponible) y repetir."
+    },
+    {
+      "id": "MP-12",
+      "tipo": "valido",
+      "resultado": "FALLA",
+      "http": "sin conexión",
+      "duracion_ms": 0.0,
+      "motivos": [
+        "sin conexión con el servicio (ConnectError)"
+      ],
+      "clasificacion": "entorno",
+      "estado_hallazgo": "abierto",
+      "decision": "Resolver el entorno (servicio no disponible) y repetir."
+    }
+  ]
+}

@@ -30,6 +30,7 @@ Uso:
     .\\.venv\\Scripts\\python.exe diagnostico.py "¿Cuántas unidades tenemos de DEMO-004?"
     .\\.venv\\Scripts\\python.exe diagnostico.py --todos
     .\\.venv\\Scripts\\python.exe diagnostico.py --ejemplo producto_encontrado --http http://127.0.0.1:8099
+    .\\.venv\\Scripts\\python.exe diagnostico.py --matriz MP-06      (Bloque 42: un escenario de la matriz)
 
 Código de salida: 0 si ningún componente incumple su contrato; 1 si alguno lo incumple; 2 si la entrada
 no es válida (el síntoma está en la petición, no en un componente) o el modo HTTP no pudo ejecutarse.
@@ -275,6 +276,54 @@ def ejecutar_ejemplo(nombre: str) -> Diagnostico:
                         sintoma=f"ejemplo '{nombre}': «{e['pregunta']}»; se espera {e['espera']}")
 
 
+# --- Escenario de la matriz (Bloque 42) -----------------------------------------------------------------
+
+def diagnosticar_escenario(id_escenario: str, nombre_matriz: str = "matriz_pruebas") -> int:
+    """Reproduce UN escenario de la matriz en proceso (equivalente al `mirar.py` del material) y, si es una
+    consulta con pregunta de texto, ejecuta además el diagnóstico por componentes.
+
+    Salida saneada: petición resumida (pregunta truncada), estado HTTP, estado funcional, SKU, cantidad, fuente,
+    código y NOMBRES de los campos inválidos. Nunca imprime el cuerpo completo ni valores de entorno.
+    Código: 0 si el escenario PASA, 1 si FALLA, 2 si el id no existe o no hubo respuesta.
+    """
+    import ejecutar_matriz as em
+
+    matriz, hallazgos = em.cargar(nombre_matriz)
+    esc = next((e for e in matriz if e.get("id") == id_escenario), None)
+    if esc is None:
+        print(f"No existe el escenario {id_escenario} en {nombre_matriz} ({', '.join(e['id'] for e in matriz)}).")
+        return 2
+    print(f"Escenario {esc['id']} [{esc['tipo']}]: {esc['escenario']}")
+    print(f"  Petición: {em.resumen_peticion(esc['peticion'])}")
+    print(f"  Esperado: {em.resumen_esperado(esc['esperado'])}")
+    try:
+        with em.abrir_cliente() as cliente:
+            http, cuerpo, texto, ms = em.enviar(cliente, esc["peticion"])
+    except em.SinConexion as exc:
+        print(f"  [NO EJECUTADO] sin respuesta ({exc}): problema de entorno")
+        return 2
+    datos = cuerpo if isinstance(cuerpo, dict) else {}
+    producto = datos.get("producto") if isinstance(datos.get("producto"), dict) else None
+    campos = ", ".join(sorted({c.get("campo", "?") for c in datos.get("campos") or [] if isinstance(c, dict)})) or "—"
+    print(f"  Observado: HTTP {http} · estado {datos.get('estado', '—')} · producto {producto.get('sku') if producto else None} · "
+          f"cantidad {datos.get('cantidad', '—')!r} · fuente {datos.get('fuente', '—')} · codigo {datos.get('codigo', '—')} · "
+          f"campos {campos} · {ms:.1f} ms")
+    motivos = em.motivos_de_falla(esc["esperado"], http, cuerpo, texto)
+    print(f"  Resultado: {'PASA' if not motivos else 'FALLA'}")
+    for m in motivos:
+        print(f"    - {m}")
+    if esc["id"] in hallazgos:
+        h = hallazgos[esc["id"]]
+        print(f"  Hallazgo registrado: {h.get('clasificacion')} ({h.get('estado')}) — {h.get('decision', '')}")
+    pregunta = (esc["peticion"].get("json") or {}).get("pregunta") if isinstance(esc["peticion"].get("json"), dict) else None
+    if esc["peticion"]["ruta"] == "/consulta" and isinstance(pregunta, str):
+        print()
+        with em.entorno_aislado():
+            diag = diagnosticar(pregunta, sintoma=f"escenario {esc['id']} ({len(pregunta)} caracteres; no se muestra)")
+        imprimir(diag)
+    return 0 if not motivos else 1
+
+
 def main_cli(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -283,8 +332,12 @@ def main_cli(argv: list[str] | None = None) -> int:
     grupo.add_argument("pregunta", nargs="?", help="pregunta a diagnosticar (no se imprime)")
     grupo.add_argument("--ejemplo", choices=sorted(EJEMPLOS))
     grupo.add_argument("--todos", action="store_true", help="ejecuta los cinco ejemplos")
+    grupo.add_argument("--matriz", metavar="MP-NN", help="reproduce un escenario de matriz_pruebas.py (Bloque 42)")
     parser.add_argument("--http", metavar="URL", help="modo HTTP opcional: compara también un servidor real")
     args = parser.parse_args(argv)
+    if args.matriz:
+        print("DIAGNÓSTICO DE UN ESCENARIO DE LA MATRIZ — StockIA (Bloque 42) · en proceso, sin red, Docker ni claves\n")
+        return diagnosticar_escenario(args.matriz)
 
     print("DIAGNÓSTICO DE INTEGRACIÓN — StockIA (Bloque 39) · en proceso, sin red, Docker ni claves\n")
     if args.todos:

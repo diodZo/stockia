@@ -1,0 +1,139 @@
+{
+  "huella": "8ac8179d3cd5",
+  "modo": "en proceso (TestClient; MODELO=simulado, PERMITIR_RESPALDO=0, sin GEMINI_API_KEY)",
+  "motor": "simulado",
+  "resultados": [
+    {
+      "id": "MP-01",
+      "tipo": "valido",
+      "resultado": "PASA",
+      "http": 200,
+      "duracion_ms": 5.1,
+      "motivos": [],
+      "clasificacion": null,
+      "estado_hallazgo": null,
+      "decision": ""
+    },
+    {
+      "id": "MP-02",
+      "tipo": "valido",
+      "resultado": "PASA",
+      "http": 200,
+      "duracion_ms": 5.8,
+      "motivos": [],
+      "clasificacion": null,
+      "estado_hallazgo": null,
+      "decision": ""
+    },
+    {
+      "id": "MP-03",
+      "tipo": "invalido",
+      "resultado": "PASA",
+      "http": 422,
+      "duracion_ms": 5.5,
+      "motivos": [],
+      "clasificacion": null,
+      "estado_hallazgo": null,
+      "decision": ""
+    },
+    {
+      "id": "MP-04",
+      "tipo": "invalido",
+      "resultado": "PASA",
+      "http": 422,
+      "duracion_ms": 3.9,
+      "motivos": [],
+      "clasificacion": null,
+      "estado_hallazgo": null,
+      "decision": ""
+    },
+    {
+      "id": "MP-05",
+      "tipo": "borde",
+      "resultado": "PASA",
+      "http": 200,
+      "duracion_ms": 5.7,
+      "motivos": [],
+      "clasificacion": null,
+      "estado_hallazgo": null,
+      "decision": ""
+    },
+    {
+      "id": "MP-06",
+      "tipo": "borde",
+      "resultado": "PASA",
+      "http": 422,
+      "duracion_ms": 7.1,
+      "motivos": [],
+      "clasificacion": null,
+      "estado_hallazgo": null,
+      "decision": ""
+    },
+    {
+      "id": "MP-07",
+      "tipo": "borde",
+      "resultado": "PASA",
+      "http": 200,
+      "duracion_ms": 4.2,
+      "motivos": [],
+      "clasificacion": null,
+      "estado_hallazgo": null,
+      "decision": ""
+    },
+    {
+      "id": "MP-08",
+      "tipo": "invalido",
+      "resultado": "PASA",
+      "http": 422,
+      "duracion_ms": 5.9,
+      "motivos": [],
+      "clasificacion": null,
+      "estado_hallazgo": null,
+      "decision": ""
+    },
+    {
+      "id": "MP-09",
+      "tipo": "borde",
+      "resultado": "PASA",
+      "http": 200,
+      "duracion_ms": 8.5,
+      "motivos": [],
+      "clasificacion": null,
+      "estado_hallazgo": null,
+      "decision": ""
+    },
+    {
+      "id": "MP-10",
+      "tipo": "valido",
+      "resultado": "PASA",
+      "http": 200,
+      "duracion_ms": 5.0,
+      "motivos": [],
+      "clasificacion": null,
+      "estado_hallazgo": null,
+      "decision": ""
+    },
+    {
+      "id": "MP-11",
+      "tipo": "valido",
+      "resultado": "PASA",
+      "http": 200,
+      "duracion_ms": 7.3,
+      "motivos": [],
+      "clasificacion": null,
+      "estado_hallazgo": null,
+      "decision": ""
+    },
+    {
+      "id": "MP-12",
+      "tipo": "valido",
+      "resultado": "PASA",
+      "http": 200,
+      "duracion_ms": 10.5,
+      "motivos": [],
+      "clasificacion": null,
+      "estado_hallazgo": null,
+      "decision": ""
+    }
+  ]
+}
