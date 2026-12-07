@@ -1,0 +1,55 @@
+{
+  "escenario": "B — MODELO=real, PERMITIR_RESPALDO=0 (sin respaldo)",
+  "compose_up_exit": 1,
+  "compose_mensaje": "dependency failed to start: container stockia-api-1 is unhealthy",
+  "salud_docker_api": "unhealthy",
+  "interfaz": "created (no arrancó: depende de api healthy)",
+  "peticiones": [
+    {
+      "metodo": "GET",
+      "url": "http://127.0.0.1:8099/salud",
+      "http": 503,
+      "x_stockia_motor": "ninguno",
+      "cuerpo": {
+        "codigo": "servicio_no_disponible",
+        "mensaje": "El motor de interpretación solicitado no está disponible y el respaldo no está permitido.",
+        "motor": {
+          "solicitado": "real",
+          "activo": "ninguno",
+          "respaldo_permitido": false,
+          "respaldo_en_uso": false,
+          "integracion_disponible": false
+        }
+      }
+    },
+    {
+      "metodo": "POST",
+      "url": "http://127.0.0.1:8099/consulta",
+      "http": 503,
+      "x_stockia_motor": "ninguno",
+      "cuerpo": {
+        "estado": "no_disponible",
+        "respuesta": "StockIA no puede interpretar consultas ahora: el motor solicitado no está disponible. No se informa ninguna cantidad.",
+        "producto": null,
+        "cantidad": null,
+        "fuente": null,
+        "codigo": "servicio_no_disponible",
+        "mensaje": "El motor de interpretación solicitado no está disponible y el respaldo no está permitido."
+      }
+    },
+    {
+      "metodo": "GET",
+      "url": "http://127.0.0.1:8099/productos/DEMO-002",
+      "http": 503,
+      "x_stockia_motor": "ninguno",
+      "cuerpo": {
+        "codigo": "servicio_no_disponible",
+        "mensaje": "El motor de interpretación solicitado no está disponible y el respaldo no está permitido."
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8080/salud",
+      "error": "URLError"
+    }
+  ]
+}

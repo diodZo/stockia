@@ -1,0 +1,33 @@
+{
+  "escenario": "D — regreso a simulado (variables retiradas del proceso; docker compose up -d --wait)",
+  "configuracion_contenedor_api": [
+    "MODELO=simulado",
+    "PERMITIR_RESPALDO=0"
+  ],
+  "salud_api": {
+    "estado": "ok",
+    "servicio": "StockIA",
+    "version": "0.2.0",
+    "modo": "DEMO",
+    "entorno": "desarrollo",
+    "modelo": "sin clave",
+    "motor": {
+      "solicitado": "simulado",
+      "activo": "simulado",
+      "respaldo_permitido": false,
+      "respaldo_en_uso": false,
+      "integracion_disponible": true
+    }
+  },
+  "x_stockia_motor": "simulado",
+  "salud_docker": {
+    "api": "healthy",
+    "interfaz": "healthy"
+  },
+  "escenarios": {
+    "aprobados_corrida_1": 19,
+    "aprobados_corrida_2": 19,
+    "total": 19,
+    "diferencias": []
+  }
+}
