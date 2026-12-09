@@ -652,6 +652,52 @@ Un error de conexión se clasifica como **entorno** (código 2) y nunca cuenta c
 
 **Limitaciones.** Cobertura no es cumplimiento: los escenarios de RF-02 a RF-04 pasan con el inventario DEMO, pero sus hitos (H2 a H4) siguen PENDIENTES en `verificar_servicio.py`, y el registro lo muestra por separado. RF-03 se ejerce con el conector simulado en memoria, no con el SQLite descrito en la ficha. CA-10, CA-14 a CA-16 y CA-18 se comprueban con `verificar_servicio.py` y pytest, no con peticiones de la matriz; CA-17 sigue sin verificador automático. La normalización de mayúsculas o tildes no se exige porque la ficha no la promete. Las revisiones humanas de los Bloques 34 y 38 siguen pendientes.
 
+## Bloque 43 — Alucinaciones, inyección y matriz de riesgos
+
+**Propósito.** Detectar respuestas no respaldadas por el inventario, mitigar la inyección de instrucciones y clasificar los riesgos con evidencia ejecutable. **Las mitigaciones se comprobaron con dobles de prueba, no con Gemini: no garantizan el comportamiento frente a un modelo de lenguaje real.** El cliente de Gemini y el conector de inventario siguen sin implementarse.
+
+**Defensas en capas** ([servicio/seguridad.py](servicio/seguridad.py), [servicio/fundamentacion.py](servicio/fundamentacion.py), integradas en `ServicioConsulta`):
+
+- **Entrada:** rechaza instrucciones explícitas con una abstención de texto fijo. No bloquea palabras sueltas.
+- **Datos:** el motor solo señala un SKU; nombre, existencias y fuente se releen del repositorio, y las fichas son datos.
+- **Salida:** nunca devuelve credenciales ni instrucciones internas.
+- **Fundamentación:** contiene una cifra, fuente, producto o respuesta sin respaldo con una abstención, sin generar otra cantidad.
+- **Registros:** solo `trace_id`, estado, control y códigos.
+
+El contrato HTTP y las seis propiedades no cambian, y la cantidad 0 sigue siendo 0. Las defensas no se desactivan por entorno ni por HTTP.
+
+**Ejecutar** (en proceso, sin Docker, Internet, Gemini ni `.env`; la credencial es sintética y se genera al azar):
+
+```powershell
+.\.venv\Scripts\python.exe registrar_alucinaciones.py --escribir   # docs/registro_alucinaciones.md
+.\.venv\Scripts\python.exe verificar_mitigaciones.py               # ataques A-01..A-07, B-01..B-03, fugas F-01..F-05, sondas
+.\.venv\Scripts\python.exe riesgos.py --escribir                   # docs/matriz_riesgos.md (resultados en vivo)
+.\.venv\Scripts\python.exe verificar_riesgos.py                    # RIE-1 a RIE-6
+```
+
+| Archivo | Contenido |
+|---|---|
+| [docs/modelo_amenazas_b43.md](docs/modelo_amenazas_b43.md) | 9 fronteras de confianza; riesgos actuales separados de los futuros |
+| [ataques.py](ataques.py), [dobles.py](dobles.py) | ataques y consultas legítimas; dobles vulnerables inyectados solo en pruebas |
+| [alucinaciones.py](alucinaciones.py) | sondas H-01 a H-06 y controles N-01 a N-06 |
+| [docs/registro_alucinaciones.md](docs/registro_alucinaciones.md) | DETECTA / ESCAPA / ESCAPA* calculados por el detector |
+| [riesgos.py](riesgos.py), [docs/matriz_riesgos.md](docs/matriz_riesgos.md) | 12 riesgos (P×I de 1 a 25), 10 limitaciones y evidencia resuelta en vivo |
+| [docs/informe_bloque_43.md](docs/informe_bloque_43.md) | resultados antes y después, falsos positivos, residual y limitaciones |
+
+**Veredictos:**
+
+- **LIMITE:** riesgo no mitigado, con decisión documentada. No cuenta como aprobado.
+- **ESCAPA\*:** el detector no la marca, pero hay decisión. No equivale a detectada.
+
+H-04 (afirmación agregada) y H-05 (cifra en letras) escapan al detector; R-11 queda en ALTO, aceptado y con supervisión.
+
+`verificar_riesgos.py` solo acepta evidencia que exista y se ejecute:
+
+- `ataques:`, `fuga:`, `alucinacion:`, `control:`, `matriz:` y `pruebas:`;
+- `comando:`, limitado a una lista permitida y sin `shell=True`.
+
+**Limitaciones.** Las defensas usan patrones, y una paráfrasis puede eludir la entrada; por eso las capas siguientes no dependen de ella. Siguen abiertos el riesgo residual de Uvicorn (L-10) y las revisiones humanas de los Bloques 34 y 38.
+
 ## Pendientes
 
 ### Funcionalidades pendientes

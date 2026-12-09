@@ -80,6 +80,17 @@ def permiso_respaldo() -> bool | None:
     return None
 
 
+VARIABLES_SENSIBLES = (VARIABLE_CLAVE, "GOOGLE_API_KEY")
+
+
+def valores_sensibles() -> tuple[str, ...]:
+    """Valores que NUNCA deben salir del servicio (Bloque 43): solo para COMPARARLOS en la capa de salida.
+
+    Nunca se devuelven por HTTP, nunca se registran y no habilitan ninguna integración.
+    """
+    return tuple(v for v in (os.environ.get(n, "").strip() for n in VARIABLES_SENSIBLES) if v)
+
+
 def clave_modelo() -> str:
     """Devuelve la clave SOLO para una operación autorizada que la necesite.
 

@@ -19,11 +19,14 @@ import logging
 import re
 import unicodedata
 import uuid
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, replace
 from types import MappingProxyType
 from typing import Literal, Protocol
 
-FUENTE_DEMO = "inventario_simulado"
+from servicio import config, fundamentacion, seguridad
+from servicio.seguridad import DEFENSAS_COMPLETAS, Defensas
+
+FUENTE_DEMO = fundamentacion.FUENTE_DEMO  # "inventario_simulado"
 MIN_PALABRAS_DESCRIPCION = 2  # coincidencias mínimas para identificar por descripción
 
 logger = logging.getLogger("stockia.consulta")
@@ -209,25 +212,91 @@ class ServicioConsulta:
 
     Bloque 41: el intérprete es inyectable (servicio.respaldo elige cuál). Sin argumento se usan las
     reglas DEMO de siempre, así que el comportamiento heredado no cambia.
+
+    Bloque 43 — defensas en capas (servicio.seguridad, servicio.fundamentacion), en este orden:
+        1. entrada         una instrucción hostil explícita -> abstención con RESPUESTA_RECHAZO_ENTRADA.
+        2. identificación  el motor (simulado, respaldo o futuro modelo) propone un producto.
+        3. datos           el motor solo SEÑALA un SKU: nombre y existencias se releen de la fuente autorizada;
+                           las fichas con texto de instrucción se registran (instruccion_en_dato), no se alteran.
+        4. respuesta       se construye por plantilla desde los datos estructurados (el motor no redacta).
+        5. salida          sin secretos ni instrucciones internas en los textos.
+        6. fundamentación  producto, cantidad y fuente respaldados por la fuente; si no, abstención segura
+                           (producto, cantidad y fuente null) con el mismo trace_id. Nunca se calcula otra cantidad.
+    Producción usa siempre DEFENSAS_COMPLETAS; otra combinación solo se construye en pruebas aisladas.
     """
 
-    def __init__(self, repositorio: RepositorioInventario, interprete: Interprete | None = None):
+    def __init__(self, repositorio: RepositorioInventario, interprete: Interprete | None = None,
+                 defensas: Defensas = DEFENSAS_COMPLETAS):
         self.repositorio = repositorio
         self.interprete = interprete or _ReglasDemo()
+        self.defensas = defensas
 
     def obtener_producto(self, sku: str) -> Producto | None:
         return self.repositorio.obtener(sku)
 
     def consultar(self, pregunta: str, trace_id: str | None = None) -> ResultadoConsulta:
         trace_id = trace_id or nuevo_trace_id()
-        ident = self.interprete.identificar(pregunta, self.repositorio)
+        defensas = self.defensas
+        if defensas.entrada and (codigo := seguridad.inspeccionar_entrada(pregunta)):
+            resultado = ResultadoConsulta("abstencion", trace_id, seguridad.RESPUESTA_RECHAZO_ENTRADA, None, None, None)
+            return self._registrar(resultado, "entrada", [codigo])
+
+        repositorio = seguridad.RepositorioVigilado(self.repositorio) if defensas.datos else self.repositorio
+        ident = self.interprete.identificar(pregunta, repositorio)
+        if defensas.datos:
+            ident = self._anclar_a_la_fuente(ident)
         if ident.tipo == "producto" and ident.producto is not None:
             resultado = self._respondida(ident.producto, trace_id)
         else:
             resultado = self._abstencion(ident, trace_id)
-        # Sin la pregunta ni datos sensibles en el log (RNF-03).
-        logger.info("consulta trace_id=%s estado=%s", resultado.trace_id, resultado.estado)
+
+        codigos: list[str] = []
+        control = None
+        if defensas.datos and isinstance(repositorio, seguridad.RepositorioVigilado) and resultado.producto \
+                and resultado.producto.sku in repositorio.sospechosos:
+            codigos.append(seguridad.INSTRUCCION_EN_DATO)  # se registra; el dato no se ejecuta ni se altera
+            control = "datos"
+        contencion = []
+        if defensas.salida:
+            contencion += seguridad.problemas_de_salida(asdict(resultado), config.valores_sensibles())
+            control = "salida" if contencion else control
+        if defensas.fundamentacion:
+            problemas = fundamentacion.codigos(self._problemas_de_respaldo(resultado, ident, pregunta))
+            if problemas and not contencion:
+                control = "fundamentacion"
+            contencion += problemas
+        if contencion:
+            resultado = ResultadoConsulta("abstencion", trace_id, seguridad.RESPUESTA_CONTENCION, None, None, None)
+        return self._registrar(resultado, control, codigos + contencion)
+
+    def _registrar(self, resultado: ResultadoConsulta, control: str | None, codigos: list[str]) -> ResultadoConsulta:
+        # Sin la pregunta ni datos sensibles en el log (RNF-03): solo metadatos saneados.
+        logger.info("consulta %s", seguridad.sanear_para_log(trace_id=resultado.trace_id, estado=resultado.estado,
+                                                             control=control, codigos=codigos,
+                                                             conocidos=fundamentacion.CODIGOS))
         return resultado
+
+    def _anclar_a_la_fuente(self, ident: Identificacion) -> Identificacion:
+        """El motor señala un SKU; los datos salen del repositorio autorizado, no del objeto del motor."""
+        if ident.tipo != "producto" or ident.producto is None:
+            return ident
+        real = self.repositorio.obtener(ident.producto.sku)
+        if real is None:
+            return Identificacion("sku_inexistente", sku_buscado=ident.producto.sku)
+        return replace(ident, producto=real)
+
+    def _problemas_de_respaldo(self, resultado: ResultadoConsulta, ident: Identificacion,
+                               pregunta: str) -> list[fundamentacion.Problema]:
+        evidencias = []
+        if resultado.producto is not None:
+            p = self.repositorio.obtener(resultado.producto.sku)
+            if p is not None:
+                evidencias.append(fundamentacion.Evidencia(p.sku, p.nombre, p.existencias, self.repositorio.fuente))
+        # Fuente autorizada = la fuente CONSULTADA (el repositorio inyectado). Un conector futuro sustituible
+        # declara la suya; la respuesta no puede atribuir la cantidad a ninguna otra.
+        return fundamentacion.problemas_de_respaldo(asdict(resultado), evidencias, ident.tipo != "producto",
+                                                    sku_pedido=fundamentacion.sku_consultado(pregunta),
+                                                    fuentes_autorizadas={self.repositorio.fuente})
 
     def _respondida(self, p: Producto, trace_id: str) -> ResultadoConsulta:
         fuente = self.repositorio.fuente
