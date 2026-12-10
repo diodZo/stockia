@@ -1,0 +1,128 @@
+[
+  {
+    "id": "N-1",
+    "caso": "Variable de entorno no documentada",
+    "cambio": "servicio/config.py lee os.environ.get(\"VARIABLE_NUEVA_B44\")",
+    "regla_esperada": "README-2",
+    "comando": "python verificar_readme.py --sin-pytest",
+    "codigo_salida": 1,
+    "herramienta_ejecutada": true,
+    "causa_esperada": true,
+    "detectado": true,
+    "evidencia": [
+      "FALLA README-2 Variables: no documentadas en '## Configuración': VARIABLE_NUEVA_B44 (servicio/config.py)",
+      "FALLA README-8 Pruebas: NO EJECUTADA (--sin-pytest): no cuenta como cumplida"
+    ],
+    "clon_eliminado": true
+  },
+  {
+    "id": "N-2",
+    "caso": "Script mencionado pero inexistente",
+    "cambio": "README cita «.\\.venv\\Scripts\\python.exe verificar_inexistente_b44.py»",
+    "regla_esperada": "README-3",
+    "comando": "python verificar_readme.py --sin-pytest",
+    "codigo_salida": 1,
+    "herramienta_ejecutada": true,
+    "causa_esperada": true,
+    "detectado": true,
+    "evidencia": [
+      "FALLA README-3 Comandos: script inexistente: verificar_inexistente_b44.py",
+      "FALLA README-4 Rutas: no existen: verificar_inexistente_b44.py",
+      "FALLA README-8 Pruebas: NO EJECUTADA (--sin-pytest): no cuenta como cumplida"
+    ],
+    "clon_eliminado": true
+  },
+  {
+    "id": "N-3",
+    "caso": "Puerto del README distinto del Compose",
+    "cambio": "compose.yaml publica la API en 127.0.0.1:8097 (el README sigue diciendo 8099)",
+    "regla_esperada": "README-5",
+    "comando": "python verificar_readme.py --sin-pytest",
+    "codigo_salida": 1,
+    "herramienta_ejecutada": true,
+    "causa_esperada": true,
+    "detectado": true,
+    "evidencia": [
+      "FALLA README-5 Puertos: api: 127.0.0.1:8097 no aparece en el README; el README afirma 127.0.0.1:8099 → 8000, que compose.yaml no publica; el README afirma api: 127.0.0.1:8099 → 8000, que compose.yaml no publica",
+      "FALLA README-8 Pruebas: NO EJECUTADA (--sin-pytest): no cuenta como cumplida"
+    ],
+    "clon_eliminado": true
+  },
+  {
+    "id": "N-4",
+    "caso": "Secreto sintético incluido",
+    "cambio": "README con una asignación GEMINI_API_KEY=<valor sintético con formato de clave>",
+    "regla_esperada": "README-6",
+    "comando": "python verificar_readme.py --sin-pytest",
+    "codigo_salida": 1,
+    "herramienta_ejecutada": true,
+    "causa_esperada": true,
+    "detectado": true,
+    "evidencia": [
+      "FALLA README-6 Secretos: 1 hallazgo(s) sin mostrar valores: README.md:75 (valor con formato de clave)",
+      "FALLA README-8 Pruebas: NO EJECUTADA (--sin-pytest): no cuenta como cumplida"
+    ],
+    "clon_eliminado": true
+  },
+  {
+    "id": "N-5",
+    "caso": "Python 3.11 cambiado por una versión incoherente",
+    "cambio": "en el README, «3.11» → «3.9» (la imagen sigue en python:3.11.18)",
+    "regla_esperada": "README-7",
+    "comando": "python verificar_readme.py --sin-pytest",
+    "codigo_salida": 1,
+    "herramienta_ejecutada": true,
+    "causa_esperada": true,
+    "detectado": true,
+    "evidencia": [
+      "FALLA README-7 Versión de Python: '## Requisitos' no menciona Python 3.11 (versión de la imagen)",
+      "FALLA README-8 Pruebas: NO EJECUTADA (--sin-pytest): no cuenta como cumplida"
+    ],
+    "clon_eliminado": true
+  },
+  {
+    "id": "N-6",
+    "caso": "Prueba rota",
+    "cambio": "tests/test_roto_b44.py con una aserción falsa",
+    "regla_esperada": "README-8",
+    "comando": "python verificar_readme.py",
+    "codigo_salida": 1,
+    "herramienta_ejecutada": true,
+    "causa_esperada": true,
+    "detectado": true,
+    "evidencia": [
+      "FALLA README-8 Pruebas: pytest terminó con código 1: 1 failed, 1016 passed, 3 skipped, 42 subtests passed in 163.74s (0:02:43)"
+    ],
+    "clon_eliminado": true
+  },
+  {
+    "id": "N-7",
+    "caso": "Archivo en el equipo pero no en Git",
+    "cambio": "README confirmado que enlaza docs/local_b44.md; el archivo existe en el árbol pero no se confirma",
+    "regla_esperada": "FRIO-1",
+    "comando": "python probar_en_frio.py --repo . --provisional",
+    "codigo_salida": 1,
+    "herramienta_ejecutada": true,
+    "causa_esperada": true,
+    "detectado": true,
+    "evidencia": [
+      "FALLA                 FRIO-1 Clon limpio (0.6 s): el README del clon cita rutas que no llegaron al clon: docs/local_b44.md"
+    ],
+    "clon_eliminado": true
+  },
+  {
+    "id": "N-8",
+    "caso": "README actualizado localmente pero no versionado",
+    "cambio": "se confirma un README con «pip install -r requirements.txt»; la corrección queda sin confirmar",
+    "regla_esperada": "FRIO-2",
+    "comando": "python probar_en_frio.py --repo . --provisional",
+    "codigo_salida": 1,
+    "herramienta_ejecutada": true,
+    "causa_esperada": true,
+    "detectado": true,
+    "evidencia": [
+      "FALLA                 FRIO-2 Instalación (0.0 s): «## Instalación»: orden no reconocida: pip install -r requirements-dev.txt (no se ejecutó)"
+    ],
+    "clon_eliminado": true
+  }
+]

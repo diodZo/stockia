@@ -1,0 +1,25 @@
+Diario: docs\diario_de_friccion.md · 17 fricciones (declaradas: 17)
+   3  Cómo comprobar que funciona
+   2  Configuración
+   2  Instalación
+   2  Requisitos
+   1  Cómo arrancar
+   1  Cómo detener
+   1  Decisiones técnicas
+   1  Descripción
+   1  Estructura del repositorio
+   1  Limitaciones conocidas
+   1  Problemas frecuentes
+   1  Pruebas
+README: README.md · 7 de 12 secciones requeridas
+  FALTA  Instalación (2 fricción(es) del diario apuntan aquí)
+  FALTA  Pruebas (1 fricción(es) del diario apuntan aquí)
+  FALTA  Decisiones técnicas (1 fricción(es) del diario apuntan aquí)
+  FALTA  Limitaciones conocidas (1 fricción(es) del diario apuntan aquí)
+  FALTA  Estructura del repositorio (1 fricción(es) del diario apuntan aquí)
+ERROR: sección requerida ausente en el README: Instalación
+ERROR: sección requerida ausente en el README: Pruebas
+ERROR: sección requerida ausente en el README: Decisiones técnicas
+ERROR: sección requerida ausente en el README: Limitaciones conocidas
+ERROR: sección requerida ausente en el README: Estructura del repositorio
+RESULTADO: 5 error(es)

@@ -1,0 +1,55 @@
+{
+  "tipo": "ensayo provisional",
+  "fecha": "2026-12-10T19:58:21-03:00",
+  "commit": "c5ae83b5a57be0582682667ab830102eb689d647",
+  "repositorio": "temporal (ensayo)",
+  "plataforma": "win32",
+  "python_herramienta": "3.13.5",
+  "duracion_s": 218.0,
+  "pasos": [
+    {
+      "id": "FRIO-1",
+      "nombre": "Clon limpio",
+      "veredicto": "PASA",
+      "detalle": "commit c5ae83b clonado en un directorio temporal; 144 archivos versionados; README y dependencias presentes; sin .env ni .venv; rutas del README presentes",
+      "segundos": 0.6
+    },
+    {
+      "id": "FRIO-2",
+      "nombre": "Instalación",
+      "veredicto": "PASA",
+      "detalle": "3 órdenes del README ejecutadas en un entorno virtual nuevo (Python 3.13.5): py -m venv .venv · .\\.venv\\Scripts\\python.exe -m pip install -r requirements-dev.txt · .\\.venv\\Scripts\\python.exe verificar_fastapi.py",
+      "segundos": 24.9
+    },
+    {
+      "id": "FRIO-3",
+      "nombre": "Pruebas",
+      "veredicto": "FALLA",
+      "detalle": "pytest código 1: 1 failed, 1015 passed, 3 skipped, 1 warning, 42 subtests passed in 190.94s (0:03:10) · FAILED tests/test_verificar_entrega.py::TestEnt4::test_detecta_referencias - ...",
+      "segundos": 191.7
+    },
+    {
+      "id": "FRIO-4",
+      "nombre": "Arranque",
+      "veredicto": "NO EJECUTADO",
+      "detalle": "no se ejecutó porque un paso anterior no se cumplió",
+      "segundos": 0.0
+    },
+    {
+      "id": "FRIO-5",
+      "nombre": "Consulta",
+      "veredicto": "NO EJECUTADO",
+      "detalle": "no se ejecutó porque un paso anterior no se cumplió",
+      "segundos": 0.0
+    }
+  ],
+  "info": {
+    "commit": "c5ae83b5a57be0582682667ab830102eb689d647",
+    "python_venv": "Python 3.13.5",
+    "pytest": "1 failed, 1015 passed, 3 skipped, 1 warning, 42 subtests passed in 190.94s (0:03:10)",
+    "cierre": "no se inició ningún proceso",
+    "directorio_eliminado": true
+  },
+  "cumplidos": 2,
+  "nota": "Ensayo provisional sobre un repositorio temporal: no es la validación definitiva del repositorio principal. Rutas temporales redactadas como <clon>."
+}
