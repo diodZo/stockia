@@ -1,0 +1,103 @@
+{
+  "fecha": "2026-12-11T18:41:44-03:00",
+  "powershell": "5.1.26100.9711",
+  "nota": "Servidor Uvicorn temporal en 127.0.0.1 con puerto libre; MODO DEMO, sin claves.",
+  "resultados": [
+    {
+      "id": "API-01",
+      "codigo_powershell": 0,
+      "estado_http_ok": true,
+      "valores_ausentes": [],
+      "error": "",
+      "resultado": "PASA"
+    },
+    {
+      "id": "API-02",
+      "codigo_powershell": 0,
+      "estado_http_ok": true,
+      "valores_ausentes": [],
+      "error": "",
+      "resultado": "PASA"
+    },
+    {
+      "id": "API-03",
+      "codigo_powershell": 0,
+      "estado_http_ok": true,
+      "valores_ausentes": [],
+      "error": "",
+      "resultado": "PASA"
+    },
+    {
+      "id": "API-04",
+      "codigo_powershell": 0,
+      "estado_http_ok": true,
+      "valores_ausentes": [],
+      "error": "",
+      "resultado": "PASA"
+    },
+    {
+      "id": "API-05",
+      "codigo_powershell": 0,
+      "estado_http_ok": true,
+      "valores_ausentes": [],
+      "error": "",
+      "resultado": "PASA"
+    },
+    {
+      "id": "API-06",
+      "codigo_powershell": 0,
+      "estado_http_ok": true,
+      "valores_ausentes": [],
+      "error": "",
+      "resultado": "PASA"
+    },
+    {
+      "id": "API-07",
+      "codigo_powershell": 0,
+      "estado_http_ok": true,
+      "valores_ausentes": [],
+      "error": "",
+      "resultado": "PASA"
+    },
+    {
+      "id": "API-08",
+      "codigo_powershell": 0,
+      "estado_http_ok": true,
+      "valores_ausentes": [],
+      "error": "",
+      "resultado": "PASA"
+    },
+    {
+      "id": "API-09",
+      "codigo_powershell": 0,
+      "estado_http_ok": true,
+      "valores_ausentes": [],
+      "error": "",
+      "resultado": "PASA"
+    },
+    {
+      "id": "API-10",
+      "codigo_powershell": 0,
+      "estado_http_ok": true,
+      "valores_ausentes": [],
+      "error": "",
+      "resultado": "PASA"
+    },
+    {
+      "id": "API-11",
+      "codigo_powershell": 0,
+      "estado_http_ok": true,
+      "valores_ausentes": [],
+      "error": "",
+      "resultado": "PASA"
+    },
+    {
+      "id": "API-12",
+      "codigo_powershell": 0,
+      "estado_http_ok": true,
+      "valores_ausentes": [],
+      "error": "",
+      "resultado": "PASA"
+    }
+  ]
+}

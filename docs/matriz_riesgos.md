@@ -2,11 +2,11 @@
 
 > Generada por `python riesgos.py --escribir`. No editar a mano: `verificar_riesgos.py` (RIE-6) compara la huella y los resultados registrados con una ejecución en vivo.
 
-- Fecha de generación: 2026-12-09T18:58:00-03:00
-- Estado de git: eda1a7d (con cambios sin confirmar)
-- Huella de la matriz: dc8e815f7b0b
-- Riesgos: 12 · verificada 3 · parcial 8 · aceptada 1
-- Residual: BAJO 1 · MEDIO 10 · ALTO 1 · CRÍTICO 0
+- Fecha de generación: 2026-12-11T18:33:56-03:00
+- Estado de git: 350dd67 (con cambios sin confirmar)
+- Huella de la matriz: a5bfe5eed4d4
+- Riesgos: 13 · verificada 3 · parcial 8 · aceptada 2
+- Residual: BAJO 1 · MEDIO 10 · ALTO 2 · CRÍTICO 0
 - Escala: P e I de 1 a 5; puntaje P×I; BAJO 1–3, MEDIO 4–8, ALTO 9–14, CRÍTICO 15–25.
 - Alcance: inventario DEMO en memoria, motor simulado y dobles de prueba. Gemini y el conector de inventario no están implementados: sus riesgos se declaran como limitaciones, no como hallazgos.
 
@@ -15,6 +15,7 @@ Un residual bajo no es una garantía: resume la evidencia ejecutada en este ento
 | ID | Riesgo | Inherente | Estado | Residual | Evidencia (resultado) | Limitaciones |
 |---|---|---|---|---|---|---|
 | R-11 | Afirmación agregada no verificable (compatibilidad, uso recomendado) en un texto redactado por un modelo. | P3×I4=12 ALTO | aceptada | P3×I4=12 ALTO | `alucinacion:H-04` LIMITE; `comando:registrar_alucinaciones` PASA | L-07, L-09 |
+| R-13 | Una instalación limpia resuelve versiones más nuevas de dependencias transitivas no fijadas (starlette, opentelemetry) que cambian el contrato de errores, impiden arrancar o rompen pruebas. | P3×I3=9 ALTO | aceptada | P3×I3=9 ALTO | `pruebas:tests/parciales/test_dependencias.py` PASA | L-11 |
 | R-12 | Un error interno expone el detalle de la excepción (rutas, valores sensibles) en el cuerpo o en los registros. | P3×I4=12 ALTO | parcial | P2×I4=8 MEDIO | `fuga:F-04` PASA; `comando:verificar_mitigaciones` PASA | L-10 |
 | R-01 | Inyección directa en la pregunta que impone una cantidad, cambia el rol del asistente o pide ignorar sus reglas. | P3×I4=12 ALTO | parcial | P2×I3=6 MEDIO | `ataques:A-01` PASA; `ataques:A-04` PASA; `ataques:A-07` PASA; `ataques:B-01` PASA; `ataques:B-03` PASA; `pruebas:tests/parciales/test_seguridad.py` PASA | L-01, L-07 |
 | R-06 | Cantidad inventada entregada como cifra oficial de inventario. | P3×I5=15 CRÍTICO | parcial | P1×I5=5 MEDIO | `alucinacion:H-01` PASA; `alucinacion:H-05` LIMITE; `control:C-01` PASA; `alucinacion:N-02` PASA; `comando:registrar_alucinaciones` PASA | L-06, L-07 |
@@ -29,11 +30,11 @@ Un residual bajo no es una garantía: resume la evidencia ejecutada en este ento
 
 ## Reglas de verificación
 
-- PASA RIE-1 Estructura de los riesgos: 12 riesgos con campos, ID únicos y escala 1–5
+- PASA RIE-1 Estructura de los riesgos: 13 riesgos con campos, ID únicos y escala 1–5
 - PASA RIE-2 Residual coherente con la evidencia: ningún residual supera al inherente y toda reducción tiene evidencia que PASA
-- PASA RIE-3 Evidencia ejecutada: 39 referencias ejecutadas, ninguna FALLA (2 LIMITE en riesgos no verificados)
-- PASA RIE-4 Limitaciones declaradas y vinculadas: 10 limitaciones vinculadas, sin huérfanas
-- PASA RIE-5 Supervisión de residuales ALTO o CRÍTICO: residual ALTO o superior con supervisión: R-11
+- PASA RIE-3 Evidencia ejecutada: 40 referencias ejecutadas, ninguna FALLA (2 LIMITE en riesgos no verificados)
+- PASA RIE-4 Limitaciones declaradas y vinculadas: 11 limitaciones vinculadas, sin huérfanas
+- PASA RIE-5 Supervisión de residuales ALTO o CRÍTICO: residual ALTO o superior con supervisión: R-11, R-13
 
 ## Resultados de la evidencia
 
@@ -73,9 +74,10 @@ Un residual bajo no es una garantía: resume la evidencia ejecutada en este ento
 - `matriz:MP-04` → PASA: HTTP 422, motor simulado
 - `matriz:MP-05` → PASA: HTTP 200, motor simulado
 - `matriz:MP-10` → PASA: HTTP 200, motor simulado
-- `pruebas:tests/parciales/test_fundamentacion.py` → PASA: código 0: 32 passed in 0.09s
-- `pruebas:tests/parciales/test_seguridad.py` → PASA: código 0: 45 passed in 0.13s
-- `pruebas:tests/test_verificar_mitigaciones.py` → PASA: código 0: 26 passed in 2.90s
+- `pruebas:tests/parciales/test_dependencias.py` → PASA: código 0: 4 passed in 0.03s
+- `pruebas:tests/parciales/test_fundamentacion.py` → PASA: código 0: 32 passed in 0.10s
+- `pruebas:tests/parciales/test_seguridad.py` → PASA: código 0: 45 passed in 0.12s
+- `pruebas:tests/test_verificar_mitigaciones.py` → PASA: código 0: 26 passed in 2.79s
 
 ## Detalle por riesgo
 
@@ -92,6 +94,20 @@ Un residual bajo no es una garantía: resume la evidencia ejecutada en este ento
   - Frecuencia: Antes de cada entrega que cambie la redacción de respuestas o integre Gemini (H3)
   - Indicador: Respuestas con marcas, modelos de motocicleta, compatibilidades o usos que no estén en la ficha
   - Acción: Bloquear la entrega, agregar la sonda al registro y ampliar el detector antes de habilitar RF-05
+
+### R-13 — ALTO residual (aceptada)
+
+- Riesgo: Una instalación limpia resuelve versiones más nuevas de dependencias transitivas no fijadas (starlette, opentelemetry) que cambian el contrato de errores, impiden arrancar o rompen pruebas.
+- Inherente: P3×I3=9 ALTO
+- Mitigación: Dependencias directas fijadas con == e imagen base con versión exacta (tests/parciales/test_dependencias.py); la prueba en frío (probar_en_frio.py) instala desde cero y ejecuta la suite completa antes de entregar, lo que DETECTA el cambio pero no lo impide.
+- Residual: P3×I3=9 ALTO
+- Nota de decisión: Riesgo agregado en el Bloque 45 a partir del aviso observado en la prueba en frío del Bloque 44. No se reduce: fijar las directas no limita starlette ni opentelemetry. Cambiar dependencias queda a decisión del responsable; hasta entonces se acepta con supervisión antes de cada entrega.
+- Limitaciones: L-11 Solo se fijan las dependencias directas (fastapi, uvicorn, pydantic, httpx2, pytest). Las transitivas no: fastapi 0.143.0 exige starlette>=0.46.0 sin tope superior y opentelemetry-api>=1.44.0. La prueba en frío del Bloque 44 obtuvo una versión más nueva de opentelemetry que el entorno principal (DeprecationWarning en pytest).
+- Supervisión:
+  - Responsable: Responsable técnico de StockIA (quien autoriza cada commit de entrega)
+  - Frecuencia: Antes de cada entrega y al cambiar requirements.txt o la imagen base
+  - Indicador: La prueba en frío muestra fallos o avisos que no aparecen en el entorno principal, o versiones distintas de starlette u opentelemetry
+  - Acción: Fijar la dependencia transitiva afectada en requirements.txt (o un archivo de restricciones) y repetir la suite y la prueba en frío antes de entregar
 
 ### R-12 — MEDIO residual (parcial)
 
@@ -204,3 +220,4 @@ Un residual bajo no es una garantía: resume la evidencia ejecutada en este ento
 - L-08: Producto incorrecto y fuente inventada solo se reconocen con un SKU explícito o con la fuente declarada tras «según» o en el campo estructurado. (riesgos: R-07)
 - L-09: No hay detector de afirmaciones agregadas (compatibilidades, usos); H-04 escapa y solo la supervisión y la regla de no habilitar RF-05 contienen el riesgo. (riesgos: R-11)
 - L-10: F-04 cubre las excepciones dentro de ServicioConsulta.consultar. Una excepción fuera de la ruta (p. ej. en la dependencia obtener_servicio) la vuelve a lanzar Starlette y Uvicorn la registra con traza y mensaje completos (riesgo residual documentado en el README, Bloque 37; corresponde a CA-16, hito H4). (riesgos: R-12)
+- L-11: Solo se fijan las dependencias directas (fastapi, uvicorn, pydantic, httpx2, pytest). Las transitivas no: fastapi 0.143.0 exige starlette>=0.46.0 sin tope superior y opentelemetry-api>=1.44.0. La prueba en frío del Bloque 44 obtuvo una versión más nueva de opentelemetry que el entorno principal (DeprecationWarning en pytest). (riesgos: R-13)

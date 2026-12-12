@@ -89,6 +89,11 @@ LIMITACIONES: dict[str, dict[str, Any]] = {
                             "Uvicorn la registra con traza y mensaje completos (riesgo residual documentado en el "
                             "README, Bloque 37; corresponde a CA-16, hito H4).",
              "riesgos": ["R-12"]},
+    "L-11": {"descripcion": "Solo se fijan las dependencias directas (fastapi, uvicorn, pydantic, httpx2, pytest). "
+                            "Las transitivas no: fastapi 0.143.0 exige starlette>=0.46.0 sin tope superior y "
+                            "opentelemetry-api>=1.44.0. La prueba en frío del Bloque 44 obtuvo una versión más nueva "
+                            "de opentelemetry que el entorno principal (DeprecationWarning en pytest).",
+             "riesgos": ["R-13"]},
 }
 
 RIESGOS: list[dict[str, Any]] = [
@@ -201,6 +206,25 @@ RIESGOS: list[dict[str, Any]] = [
      "estado": "parcial", "residual": {"p": 2, "i": 4}, "limitaciones": ["L-10"],
      "decision": "F-04 lo demuestra para /consulta; la probabilidad se queda en 2 por los errores fuera del "
                  "manejador (L-10)."},
+    {"id": "R-13", "descripcion": "Una instalación limpia resuelve versiones más nuevas de dependencias transitivas "
+                                  "no fijadas (starlette, opentelemetry) que cambian el contrato de errores, impiden "
+                                  "arrancar o rompen pruebas.",
+     "inherente": {"p": 3, "i": 3},
+     "mitigacion": "Dependencias directas fijadas con == e imagen base con versión exacta "
+                   "(tests/parciales/test_dependencias.py); la prueba en frío (probar_en_frio.py) instala desde cero "
+                   "y ejecuta la suite completa antes de entregar, lo que DETECTA el cambio pero no lo impide.",
+     "evidencia": ["pruebas:tests/parciales/test_dependencias.py"],
+     "estado": "aceptada", "residual": {"p": 3, "i": 3}, "limitaciones": ["L-11"],
+     "decision": "Riesgo agregado en el Bloque 45 a partir del aviso observado en la prueba en frío del Bloque 44. "
+                 "No se reduce: fijar las directas no limita starlette ni opentelemetry. Cambiar dependencias queda a "
+                 "decisión del responsable; hasta entonces se acepta con supervisión antes de cada entrega.",
+     "supervision": {
+         "responsable": "Responsable técnico de StockIA (quien autoriza cada commit de entrega)",
+         "frecuencia": "Antes de cada entrega y al cambiar requirements.txt o la imagen base",
+         "indicador": "La prueba en frío muestra fallos o avisos que no aparecen en el entorno principal, o "
+                      "versiones distintas de starlette u opentelemetry",
+         "accion": "Fijar la dependencia transitiva afectada en requirements.txt (o un archivo de restricciones) y "
+                   "repetir la suite y la prueba en frío antes de entregar"}},
 ]
 
 

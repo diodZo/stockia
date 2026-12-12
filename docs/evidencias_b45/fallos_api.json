@@ -1,0 +1,62 @@
+{
+  "fecha": "2026-12-11T18:29:23-03:00",
+  "nota": "Alteraciones aplicadas en copias temporales; el repositorio principal no se modificó.",
+  "casos": [
+    {
+      "id": "CONTROL",
+      "descripcion": "Copia sin alterar (debe PASAR)",
+      "codigo_esperado": 0,
+      "codigo": 0,
+      "salida": [
+        "PASA docs/api.md vigente: 12 ejemplos ejecutados y comprobados"
+      ],
+      "error_importacion": false,
+      "resultado": "CORRECTO"
+    },
+    {
+      "id": "F-API-1",
+      "descripcion": "Cambio del servicio sin regenerar: nuevo texto del 404 de /productos",
+      "codigo_esperado": 1,
+      "codigo": 1,
+      "salida": [
+        "FALLA api.md desactualizado o editado a mano (línea 467: documento «  \"mensaje\": \"No existe ese SKU en el inventario de demostración.\"» · regenerado «  \"mensaje\": \"Ese SKU no existe en el inventario DEMO.\"»)"
+      ],
+      "error_importacion": false,
+      "resultado": "CORRECTO"
+    },
+    {
+      "id": "F-API-2",
+      "descripcion": "Endpoint agregado sin ejemplo: GET /pedidos",
+      "codigo_esperado": 1,
+      "codigo": 1,
+      "salida": [
+        "FALLA GET /pedidos: operación sin ejemplo"
+      ],
+      "error_importacion": false,
+      "resultado": "CORRECTO"
+    },
+    {
+      "id": "F-API-3",
+      "descripcion": "Edición manual del documento: cantidad 12 cambiada a 15",
+      "codigo_esperado": 1,
+      "codigo": 1,
+      "salida": [
+        "FALLA api.md desactualizado o editado a mano (línea 176: documento «  \"cantidad\": 15,» · regenerado «  \"cantidad\": 12,»)"
+      ],
+      "error_importacion": false,
+      "resultado": "CORRECTO"
+    },
+    {
+      "id": "F-API-4",
+      "descripcion": "Cambio de una cantidad del inventario DEMO (DEMO-001 de 12 a 11) sin tocar los ejemplos",
+      "codigo_esperado": 1,
+      "codigo": 1,
+      "salida": [
+        "FALLA API-02: 'cantidad' vale 11, se esperaba 12",
+        "FALLA API-06: 'cantidad' vale 11, se esperaba 12"
+      ],
+      "error_importacion": false,
+      "resultado": "CORRECTO"
+    }
+  ]
+}

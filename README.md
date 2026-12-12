@@ -206,6 +206,8 @@ Otras rutas:
 - `GET /productos/{sku}` es una extensión de solo lectura.
 - `GET /docs` y `GET /redoc` muestran la documentación interactiva.
 
+**Referencia de la API:** [docs/api.md](docs/api.md) documenta cada operación con sus parámetros, estados HTTP y doce ejemplos (API-01 a API-12). Las respuestas se obtuvieron ejecutando cada petición, e incluye comandos para PowerShell (`curl.exe` e `Invoke-RestMethod`) y para Bash. La genera `generar_api_md.py` desde OpenAPI; `generar_api_md.py --comprobar` detecta si quedó desactualizada.
+
 **Con Docker**, además:
 
 - `docker compose ps` debe listar los dos contenedores con `(healthy)` y los puertos `127.0.0.1:8099->8000/tcp` y `127.0.0.1:8080->8080/tcp`.
@@ -224,7 +226,9 @@ La suite **no necesita Docker, Internet, Gemini ni `.env`**: usa `TestClient` en
 | `tests/` (general) | Contratos HTTP, validación y errores, configuración, respaldo explícito, Docker y Compose simulados, verificadores |
 | `tests/parciales/` | Componentes aislados, sin red, procesos ni TestClient (`conftest.py` lo bloquea). Incluye seguridad, fundamentación y el verificador del README |
 | Matriz de pruebas | 12 escenarios válidos, inválidos y de borde con resultados exactos ([docs/matriz_pruebas.md](docs/matriz_pruebas.md)) |
-| Matriz de riesgos | 12 riesgos con evidencia ejecutada en vivo ([docs/matriz_riesgos.md](docs/matriz_riesgos.md)) |
+| Matriz de riesgos | 13 riesgos con evidencia ejecutada en vivo ([docs/matriz_riesgos.md](docs/matriz_riesgos.md)) |
+| Referencia de la API | `tests/parciales/test_api_md.py` (generador con respuestas simuladas) y `tests/test_api_md_ejecucion.py` (ejecución real; falla si [docs/api.md](docs/api.md) quedó desactualizada) |
+| Decisiones y transferencia | `test_decisiones.py` y `test_transferencia.py` en `tests/parciales/`: defectos que DEC-1 a DEC-7 y TRA-1 a TRA-6 deben detectar |
 | Escenarios E2E | 19 recorridos completos del Bloque 40; contra contenedores reales requieren Docker |
 | Documentación | `test_verificar_entrega.py` y `test_readme.py` comprueban este README: si falta una sección, fallan |
 
@@ -246,8 +250,11 @@ Verificadores (cada uno termina con código 0 solo si sus controles se cumplen):
 | `.\.venv\Scripts\python.exe verificar_stack.py` | STK-1 a STK-7: arranque, salud, interfaz → API y apagado limpio | Sí (detén tu composición antes) |
 | `.\.venv\Scripts\python.exe verificar_registro.py` | REG-1 a REG-6 del registro de ejecución del Bloque 41 | No para verificar; sí para regenerar el registro |
 | `.\.venv\Scripts\python.exe probar_en_frio.py` | FRIO-1 a FRIO-5: clon limpio, instalación, pruebas, arranque y consulta siguiendo este README | No (necesita PyPI) |
+| `.\.venv\Scripts\python.exe generar_api_md.py --comprobar` | Ejecuta los ejemplos API-01 a API-12 y compara [docs/api.md](docs/api.md) sin escribirlo | No |
+| `.\.venv\Scripts\python.exe verificar_decisiones.py` | DEC-1 a DEC-7: [decisiones](docs/decisiones.md), [limitaciones](docs/limitaciones.md) y sus citas en este README | No |
+| `.\.venv\Scripts\python.exe verificar_transferencia.py` | TRA-1 a TRA-6 de la [prueba de transferencia](docs/prueba_transferencia.md) | No |
 
-`verificar_entrega.py` termina con ENT-6 `PENDIENTE` mientras no exista la verificación cruzada humana: no es una falla de instalación.
+`verificar_entrega.py` termina con ENT-6 `PENDIENTE` mientras no exista la verificación cruzada humana: no es una falla de instalación. Por el mismo motivo, `verificar_transferencia.py` termina con código 2 (`TRANSFERENCIA_PENDIENTE_DE_REVISION_HUMANA`) y `verificar_decisiones.py` deja DEC-7 `PENDIENTE` mientras ninguna persona independiente haya hecho la prueba de transferencia.
 
 ## Decisiones técnicas
 
@@ -260,23 +267,36 @@ Verificadores (cada uno termina con código 0 solo si sus controles se cumplen):
 | D-05 | Motor **`simulado` por defecto** y **respaldo explícito**: `MODELO=real` sin `PERMITIR_RESPALDO=1` responde 503 de forma visible | Un fallo del motor real nunca se oculta sustituyéndolo en silencio | Sin el modelo real, `MODELO=real` deja el servicio no disponible; se descartó el respaldo automático |
 | D-06 | **Defensas en capas** (entrada, datos, salida, fundamentación y registros saneados); una respuesta sin respaldo se contiene con una abstención ([docs/informe_bloque_43.md](docs/informe_bloque_43.md)) | Una capa por patrones puede fallar; las siguientes no dependen de ella | Posibles falsos positivos; no detecta paráfrasis ni cifras en letras (H-04, H-05) |
 | D-07 | **Pruebas independientes de Gemini**: dobles deterministas (`dobles.py`), `TestClient` en proceso y credenciales sintéticas | Las pruebas se repiten sin red, sin costo y sin claves | Comprobar con dobles no garantiza el comportamiento de un modelo real (L-07 en la matriz de riesgos) |
+| D-08 | **Matrices y evidencia ejecutable**: escenarios, riesgos y sondas como datos; los resultados los calculan los verificadores y los registros llevan su huella | Una cifra escrita a mano puede quedar desactualizada sin que nadie lo note | Mantenimiento: la suite completa tarda unos tres minutos y cada cambio de contrato obliga a actualizar escenarios y registros |
+| D-09 | **Referencia de la API generada** desde OpenAPI y respuestas reales ([docs/api.md](docs/api.md)) | Un ejemplo escrito a mano puede mostrar una cantidad o un estado que la API no devuelve | Cada cambio de texto del servicio obliga a regenerarla; se descartó escribirla a mano desde `/docs` |
+
+El detalle de cada decisión (contexto, alternativas descartadas, costo y evidencia) está en [docs/decisiones.md](docs/decisiones.md). D-01 a D-07 conservan el significado que tienen desde el Bloque 44.
 
 ## Limitaciones conocidas
 
-- **Gemini no está integrado** (hito H4) y **no existe el conector con el inventario de GL Repuestos** (H2/H3). El inventario son 20 productos ficticios.
-- **No hay información de compatibilidad** entre repuestos y modelos de motocicleta: StockIA no la garantiza ni la responde.
-- **Detector de alucinaciones con límites** ([docs/registro_alucinaciones.md](docs/registro_alucinaciones.md)):
-  - **H-04:** una afirmación agregada, como una compatibilidad, escapa al detector;
-  - **H-05:** una cantidad escrita en letras también escapa.
+El inventario completo, con el origen, el riesgo, el efecto y lo que se decidió de cada una, está en [docs/limitaciones.md](docs/limitaciones.md). Las pruebas y los verificadores **no equivalen a una certificación de seguridad**.
 
-  Hoy la respuesta se construye por plantilla y no puede producirlas, pero no están mitigadas.
-- **L-10:** si una excepción ocurre fuera de la ruta (por ejemplo, en la dependencia `obtener_servicio`), Uvicorn puede registrar su traza completa ([docs/matriz_riesgos.md](docs/matriz_riesgos.md)).
-- **Las defensas se validaron con dobles** y en entornos de prueba, no frente a un modelo real. Las pruebas y verificadores **no equivalen a una certificación de seguridad**.
-- **Revisiones humanas pendientes:** la revisión cruzada del Bloque 34 ([docs/revision_alcance.md](docs/revision_alcance.md)) y la verificación cruzada del Bloque 38 ([docs/verificacion_cruzada.md](docs/verificacion_cruzada.md), ENT-6).
+**Del producto:**
+
+- **LIM-07 — Gemini no está integrado** y las defensas se validaron solo con dobles de prueba. Con `MODELO=real` el servicio responde 503 (D-05).
+- **LIM-08 — No existe el conector con el inventario de GL Repuestos:** el inventario son 20 productos ficticios en memoria.
+- **LIM-01 — No hay información de compatibilidad** entre repuestos y modelos de motocicleta: StockIA no la garantiza ni la responde. El detector tampoco reconoce una compatibilidad agregada (H-04 en [docs/registro_alucinaciones.md](docs/registro_alucinaciones.md)).
+- **LIM-02 — Las cantidades escritas en letras escapan al detector** (H-05). Hoy la respuesta se construye con una plantilla que siempre escribe dígitos, pero el riesgo no está mitigado.
+- **LIM-03 — Una instrucción hostil parafraseada, en otro idioma o codificada puede pasar la capa de entrada.** Las capas de datos, salida y fundamentación siguen actuando (D-06).
+- **LIM-04 — Una credencial transformada** (partida o codificada) no se reconoce en la salida.
+- **LIM-05 — Un producto incorrecto o una fuente inventada solo se detectan** con un SKU explícito o con la fuente tras «según».
+- **LIM-06 — Ante una consulta ambigua StockIA se abstiene:** no elige entre candidatos ni pregunta cuál.
+- **LIM-09 — Los falsos positivos se midieron con preguntas del equipo,** no con el vocabulario de clientes reales.
+- **LIM-10 — Trazas de Uvicorn:** si una excepción ocurre fuera de la ruta (por ejemplo, en la dependencia `obtener_servicio`), Uvicorn puede registrar su traza completa (L-10 en [docs/matriz_riesgos.md](docs/matriz_riesgos.md)).
+- **LIM-11 — Dependencias transitivas sin fijar:** `requirements*.txt` fija solo las dependencias directas; `fastapi` admite cualquier `starlette` desde la 0.46.0. En la prueba en frío del Bloque 44, una versión más reciente de `opentelemetry` provocó un `DeprecationWarning` en pytest; las pruebas pasaron igual. Riesgo R-13, aceptado con supervisión.
+
+**Pendientes de proceso:**
+
+- **LIM-12 — Prueba de transferencia sin realizar:** ninguna persona independiente ha seguido todavía [docs/prueba_transferencia.md](docs/prueba_transferencia.md). TRA-2 a TRA-5 y DEC-7 quedan pendientes.
+- **LIM-13 — Revisiones humanas pendientes:** la revisión cruzada del Bloque 34 ([docs/revision_alcance.md](docs/revision_alcance.md)) y la verificación cruzada del Bloque 38 ([docs/verificacion_cruzada.md](docs/verificacion_cruzada.md), ENT-6).
+- **LIM-14 — El registro del Bloque 41** ([docs/registro_ejecucion.md](docs/registro_ejecucion.md)) queda ligado a su commit. Tras nuevos commits REG-3 lo marca desactualizado, y renovarlo requiere Docker.
+- **LIM-15 — SEC-5 y ENT-7:** en la última comprobación (2026-12-11) el motor de Docker estaba detenido. Por eso SEC-5 (secretos en las imágenes) quedó **NO EJECUTADA** y ENT-7 **FALLA**, porque depende de SEC-5. Se recuperan con Docker en marcha y las imágenes construidas.
 - **Hitos funcionales pendientes** según la [ficha de diseño](docs/ficha_diseno_funcional.md): H2 a H5. CA-04 a CA-17 siguen PENDIENTE en `verificar_servicio.py`.
-- **SEC-5 y ENT-7:** en la última comprobación (2026-12-10) el motor de Docker estaba detenido. Por eso SEC-5 (secretos en las imágenes) quedó **NO EJECUTADA** y ENT-7 **FALLA**, porque depende de SEC-5. Se recuperan con Docker en marcha y las imágenes construidas.
-- **Dependencias transitivas sin fijar:** `requirements*.txt` fija solo las dependencias directas. Una instalación limpia puede obtener versiones más nuevas de las transitivas que un entorno antiguo. En la prueba en frío del Bloque 44, una versión más reciente de `opentelemetry` provocó un `DeprecationWarning` en pytest; las pruebas pasaron igual.
-- **El registro del Bloque 41** ([docs/registro_ejecucion.md](docs/registro_ejecucion.md)) queda ligado a su commit. Tras nuevos commits REG-3 lo marca desactualizado, y renovarlo requiere Docker.
 
 ## Estructura del repositorio
 
@@ -292,7 +312,8 @@ Verificadores (cada uno termina con código 0 solo si sus controles se cumplen):
 | Pruebas | [tests/](tests/) y [tests/parciales/](tests/parciales/) |
 | Matrices y sondas | [matriz_pruebas.py](matriz_pruebas.py), [riesgos.py](riesgos.py), [ataques.py](ataques.py), [alucinaciones.py](alucinaciones.py), [dobles.py](dobles.py) |
 | Herramientas de verificación | `verificar_*.py`, [contar_friccion.py](contar_friccion.py), [probar_en_frio.py](probar_en_frio.py), [diagnostico.py](diagnostico.py) |
-| Documentación y evidencias | [docs/](docs/): ficha de diseño, matrices, registros, [diario de fricción](docs/diario_de_friccion.md), informes por bloque y carpetas `evidencias_b40` a `evidencias_b44` |
+| Referencia de la API y transferencia | [generar_api_md.py](generar_api_md.py) y [ejemplos_api.py](ejemplos_api.py) → [docs/api.md](docs/api.md); [transferencia.py](transferencia.py) y [registrar_transferencia.py](registrar_transferencia.py) → [docs/prueba_transferencia.md](docs/prueba_transferencia.md) |
+| Documentación y evidencias | [docs/](docs/): ficha de diseño, matrices, registros, [decisiones](docs/decisiones.md), [limitaciones](docs/limitaciones.md), [diario de fricción](docs/diario_de_friccion.md), informes por bloque y carpetas `evidencias_b40` a `evidencias_b45` |
 
 ## Cómo detener
 
@@ -828,7 +849,7 @@ El contrato HTTP y las seis propiedades no cambian, y la cantidad 0 sigue siendo
 | [ataques.py](ataques.py), [dobles.py](dobles.py) | ataques y consultas legítimas; dobles vulnerables inyectados solo en pruebas |
 | [alucinaciones.py](alucinaciones.py) | sondas H-01 a H-06 y controles N-01 a N-06 |
 | [docs/registro_alucinaciones.md](docs/registro_alucinaciones.md) | DETECTA / ESCAPA / ESCAPA* calculados por el detector |
-| [riesgos.py](riesgos.py), [docs/matriz_riesgos.md](docs/matriz_riesgos.md) | 12 riesgos (P×I de 1 a 25), 10 limitaciones y evidencia resuelta en vivo |
+| [riesgos.py](riesgos.py), [docs/matriz_riesgos.md](docs/matriz_riesgos.md) | 12 riesgos (P×I de 1 a 25), 10 limitaciones y evidencia resuelta en vivo (en el Bloque 43; el Bloque 45 agregó R-13 y L-11) |
 | [docs/informe_bloque_43.md](docs/informe_bloque_43.md) | resultados antes y después, falsos positivos, residual y limitaciones |
 
 **Veredictos:**
