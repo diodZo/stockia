@@ -1,0 +1,61 @@
+{
+  "tipo": "prueba definitiva",
+  "fecha": "2026-12-11T21:39:39-03:00",
+  "commit": "d04ae307735ac8d9d13853d4062fcfe6259b963f",
+  "repositorio": "principal",
+  "plataforma": "win32",
+  "python_herramienta": "3.13.5",
+  "duracion_s": 427.9,
+  "pasos": [
+    {
+      "id": "FRIO-1",
+      "nombre": "Clon limpio",
+      "veredicto": "PASA",
+      "detalle": "commit d04ae30 clonado en un directorio temporal; 171 archivos versionados; README y dependencias presentes; sin .env ni .venv; rutas del README presentes",
+      "segundos": 1.4
+    },
+    {
+      "id": "FRIO-2",
+      "nombre": "Instalación",
+      "veredicto": "PASA",
+      "detalle": "3 órdenes del README ejecutadas en un entorno virtual nuevo (Python 3.13.5): py -m venv .venv · .\\.venv\\Scripts\\python.exe -m pip install -r requirements-dev.txt · .\\.venv\\Scripts\\python.exe verificar_fastapi.py",
+      "segundos": 38.7
+    },
+    {
+      "id": "FRIO-3",
+      "nombre": "Pruebas",
+      "veredicto": "PASA",
+      "detalle": "«python -m pytest -q» con el intérprete del clon, sin PYTHONPATH ni site de usuario: 1129 passed, 3 skipped, 1 warning, 42 subtests passed in 382.12s (0:06:22) · avisos: .venv\\Lib\\site-packages\\fastapi\\telemetry\\_api.py:10 | <clon>\\.venv\\Lib\\site-packages\\fastapi\\telemetry\\_api.py:10: DeprecationWarning: The opentelemetry._logs module is deprecated since version 1.46.0 and will be removed in a future release. Use opentelemetry.logs instead. | from opentelemetry._log",
+      "segundos": 383.6
+    },
+    {
+      "id": "FRIO-4",
+      "nombre": "Arranque",
+      "veredicto": "PASA",
+      "detalle": "Uvicorn del clon en 127.0.0.1:50115 (el README documenta 8000; se eligió un puerto libre); /salud 200, estado ok, motor simulado",
+      "segundos": 1.6
+    },
+    {
+      "id": "FRIO-5",
+      "nombre": "Consulta",
+      "veredicto": "PASA",
+      "detalle": "POST /consulta {\"pregunta\": \"DEMO-001\"} → 200, respondida, DEMO-001, cantidad 12, fuente inventario_simulado, motor simulado; contrato de 6 propiedades (esperado leído del README)",
+      "segundos": 0.0
+    }
+  ],
+  "info": {
+    "commit": "d04ae307735ac8d9d13853d4062fcfe6259b963f",
+    "python_venv": "Python 3.13.5",
+    "pytest": "1129 passed, 3 skipped, 1 warning, 42 subtests passed in 382.12s (0:06:22)",
+    "avisos_pytest": [
+      ".venv\\Lib\\site-packages\\fastapi\\telemetry\\_api.py:10",
+      "<clon>\\.venv\\Lib\\site-packages\\fastapi\\telemetry\\_api.py:10: DeprecationWarning: The opentelemetry._logs module is deprecated since version 1.46.0 and will be removed in a future release. Use opentelemetry.logs instead.",
+      "from opentelemetry._logs import Logger, LoggerProvider, SeverityNumber",
+      "1129 passed, 3 skipped, 1 warning, 42 subtests passed in 382.12s (0:06:22)"
+    ],
+    "puerto_libre": true,
+    "cierre": "árbol del proceso 8616 terminado; puerto 50115 libre",
+    "directorio_eliminado": true
+  },
+  "cumplidos": 5
+}
